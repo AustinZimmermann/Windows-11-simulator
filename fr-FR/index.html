@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulateur Windows 11</title>
+  <style>
+    :root {
+      --accent: #0067c0;
+      --accent-hover: #005a9e;
+      --glass-bg: rgba(243, 243, 243, 0.78);
+      --glass-dark: rgba(32, 32, 32, 0.75);
+      --border: rgba(0, 0, 0, 0.12);
+      --text: #1c1c1c;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--text);
+    }
+
+    /* Bureau / Fond d'écran */
+    #desktop {
+      width: 100vw;
+      height: calc(100vh - 48px);
+      background:
+        radial-gradient(circle at 25% 20%, rgba(120, 185, 255, 0.65), transparent 45%),
+        radial-gradient(circle at 75% 80%, rgba(0, 95, 215, 0.55), transparent 50%),
+        linear-gradient(135deg, #d7e8ff 0%, #8ebdff 35%, #2468d6 70%, #0b2d6e 100%);
+      position: relative;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 8px;
+    }
+
+    /* Icônes du bureau */
+    .desktop-icon {
+      width: 82px;
+      padding: 8px 4px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      font-size: 12px;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .desktop-icon .icon-emoji {
+      font-size: 32px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Fenêtres */
+    .window {
+      position: absolute;
+      min-width: 320px;
+      min-height: 220px;
+      width: 540px;
+      height: 360px;
+      background: #f9f9f9;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .window.active {
+      display: flex;
+    }
+
+    .window-header {
+      height: 36px;
+      background: #ececec;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 12px;
+      cursor: grab;
+      font-size: 13px;
+    }
+
+    .window-header:active {
+      cursor: grabbing;
+    }
+
+    .window-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .window-controls {
+      display: flex;
+      height: 100%;
+    }
+
+    .win-btn {
+      width: 44px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 14px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .win-btn:hover {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .win-btn.close:hover {
+      background: #c42b1c;
+      color: #fff;
+    }
+
+    .window-body {
+      flex: 1;
+      padding: 16px;
+      overflow: auto;
+      background: #fff;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .notepad-area {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #1c1c1c;
+      user-select: text;
+    }
+
+    /* Menu Démarrer */
+    #start-menu {
+      position: fixed;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      width: 580px;
+      max-width: 94vw;
+      height: 520px;
+      max-height: calc(100vh - 76px);
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 100;
+    }
+
+    #start-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      background: rgba(255, 255, 255, 0.85);
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 22px;
+      user-select: text;
+    }
+
+    .start-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pinned-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .app-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .app-tile:hover {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .app-tile .icon {
+      font-size: 26px;
+    }
+
+    .start-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Barre des tâches */
+    #taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 48px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 200;
+    }
+
+    .taskbar-spacer {
+      width: 130px;
+    }
+
+    .taskbar-center {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tb-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: background 0.12s ease;
+    }
+
+    .tb-btn:hover {
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .win-logo {
+      width: 20px;
+      height: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+    }
+
+    .win-logo span {
+      background: linear-gradient(135deg, #25a9ff, #0067c0);
+      border-radius: 1px;
+    }
+
+    .system-tray {
+      width: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      font-size: 12px;
+      text-align: right;
+      line-height: 1.25;
+      padding: 4px 8px;
+      border-radius: 5px;
+    }
+
+    .system-tray:hover {
+      background: rgba(255, 255, 255, 0.55);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Bureau -->
+  <main id="desktop">
+    <div class="desktop-icon" ondblclick="openWindow('win-explorer')">
+      <span class="icon-emoji">💻</span>
+      <span>Ce PC</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openWindow('win-notepad')">
+      <span class="icon-emoji">📝</span>
+      <span>Bloc-notes</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openWindow('win-settings')">
+      <span class="icon-emoji">⚙️</span>
+      <span>Paramètres</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openWindow('win-about')">
+      <span class="icon-emoji">🌐</span>
+      <span>Edge</span>
+    </div>
+
+    <!-- Fenêtre Explorateur de fichiers -->
+    <section class="window" id="win-explorer" style="top: 60px; left: 140px;">
+      <div class="window-header">
+        <div class="window-title">📁 Explorateur de fichiers</div>
+        <div class="window-controls">
+          <button class="win-btn" onclick="closeWindow('win-explorer')" title="Réduire">—</button>
+          <button class="win-btn" onclick="toggleMax('win-explorer')" title="Agrandir">□</button>
+          <button class="win-btn close" onclick="closeWindow('win-explorer')" title="Fermer">✕</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <h3 style="margin-top:0;">Accès rapide</h3>
+        <ul style="list-style:none; padding:0; display:grid; grid-template-columns:repeat(2,1fr); gap:10px;">
+          <li style="padding:10px; background:#f3f3f3; border-radius:6px;">🖥️ Bureau</li>
+          <li style="padding:10px; background:#f3f3f3; border-radius:6px;">⬇️ Téléchargements</li>
+          <li style="padding:10px; background:#f3f3f3; border-radius:6px;">📄 Documents</li>
+          <li style="padding:10px; background:#f3f3f3; border-radius:6px;">🖼️ Images</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Fenêtre Bloc-notes -->
+    <section class="window" id="win-notepad" style="top: 100px; left: 220px;">
+      <div class="window-header">
+        <div class="window-title">📝 Sans titre - Bloc-notes</div>
+        <div class="window-controls">
+          <button class="win-btn" onclick="closeWindow('win-notepad')">—</button>
+          <button class="win-btn" onclick="toggleMax('win-notepad')">□</button>
+          <button class="win-btn close" onclick="closeWindow('win-notepad')">✕</button>
+        </div>
+      </div>
+      <div class="window-body" style="padding:8px;">
+        <textarea class="notepad-area" placeholder="Écrivez vos notes ici...">Bienvenue dans le simulateur Windows 11 (fr-FR) !
+Cette page fonctionne entièrement en HTML, CSS et JavaScript sans élément &lt;canvas&gt;.</textarea>
+      </div>
+    </section>
+
+    <!-- Fenêtre Paramètres -->
+    <section class="window" id="win-settings" style="top: 130px; left: 280px;">
+      <div class="window-header">
+        <div class="window-title">⚙️ Paramètres</div>
+        <div class="window-controls">
+          <button class="win-btn" onclick="closeWindow('win-settings')">—</button>
+          <button class="win-btn" onclick="toggleMax('win-settings')">□</button>
+          <button class="win-btn close" onclick="closeWindow('win-settings')">✕</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <h3 style="margin-top:0;">Système</h3>
+        <p><strong>Édition :</strong> Windows 11 Simulateur Web</p>
+        <p><strong>Langue :</strong> Français (France) — fr-FR</p>
+        <p><strong>Affichage :</strong> DOM / CSS natif (sans canvas)</p>
+      </div>
+    </section>
+
+    <!-- Fenêtre Navigateur Edge -->
+    <section class="window" id="win-about" style="top: 80px; left: 190px;">
+      <div class="window-header">
+        <div class="window-title">🌐 Microsoft Edge</div>
+        <div class="window-controls">
+          <button class="win-btn" onclick="closeWindow('win-about')">—</button>
+          <button class="win-btn" onclick="toggleMax('win-about')">□</button>
+          <button class="win-btn close" onclick="closeWindow('win-about')">✕</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <h2 style="margin-top:0;">Nouvel onglet</h2>
+        <p>Double-cliquez sur les icônes du bureau ou utilisez le menu <strong>Démarrer</strong> pour ouvrir et déplacer les fenêtres.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Menu Démarrer -->
+  <aside id="start-menu">
+    <input type="text" class="search-box" placeholder="Tapez ici pour rechercher des applications, des paramètres..." />
+    <div class="start-section-title">
+      <span>Épinglé</span>
+      <span style="font-size:11px; font-weight:400; color:#555;">Toutes les applications &gt;</span>
+    </div>
+    <div class="pinned-grid">
+      <div class="app-tile" onclick="openWindow('win-about'); toggleStartMenu();">
+        <span class="icon">🌐</span><span>Edge</span>
+      </div>
+      <div class="app-tile" onclick="openWindow('win-explorer'); toggleStartMenu();">
+        <span class="icon">📁</span><span>Explorateur</span>
+      </div>
+      <div class="app-tile" onclick="openWindow('win-notepad'); toggleStartMenu();">
+        <span class="icon">📝</span><span>Bloc-notes</span>
+      </div>
+      <div class="app-tile" onclick="openWindow('win-settings'); toggleStartMenu();">
+        <span class="icon">⚙️</span><span>Paramètres</span>
+      </div>
+      <div class="app-tile" onclick="toggleStartMenu();">
+        <span class="icon">🛍️</span><span>Store</span>
+      </div>
+      <div class="app-tile" onclick="toggleStartMenu();">
+        <span class="icon">📧</span><span>Courrier</span>
+      </div>
+    </div>
+    <div class="start-section-title">
+      <span>Nos recommandations</span>
+    </div>
+    <div style="font-size:12px; color:#444; display:flex; flex-direction:column; gap:8px;">
+      <div>📄 Bienvenue sur Windows 11.txt — Récemment ajouté</div>
+      <div>🖼️ Fond d'écran Bloom (CSS) — Aujourd'hui</div>
+    </div>
+    <div class="start-footer">
+      <div class="user-profile">
+        <div class="avatar">U</div>
+        <span>Utilisateur</span>
+      </div>
+      <button class="tb-btn" title="Arrêter" onclick="toggleStartMenu()">⏻</button>
+    </div>
+  </aside>
+
+  <!-- Barre des tâches -->
+  <footer id="taskbar">
+    <div class="taskbar-spacer"></div>
+    <div class="taskbar-center">
+      <button class="tb-btn" id="start-btn" title="Démarrer" onclick="toggleStartMenu()">
+        <div class="win-logo"><span></span><span></span><span></span><span></span></div>
+      </button>
+      <button class="tb-btn" title="Explorateur de fichiers" onclick="openWindow('win-explorer')">📁</button>
+      <button class="tb-btn" title="Microsoft Edge" onclick="openWindow('win-about')">🌐</button>
+      <button class="tb-btn" title="Bloc-notes" onclick="openWindow('win-notepad')">📝</button>
+      <button class="tb-btn" title="Paramètres" onclick="openWindow('win-settings')">⚙️</button>
+    </div>
+    <div class="system-tray">
+      <div>
+        <div id="clock-time">12:00</div>
+        <div id="clock-date">17/12/2026</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    let topZ = 20;
+
+    function toggleStartMenu() {
+      document.getElementById('start-menu').classList.toggle('open');
+    }
+
+    function openWindow(id) {
+      const win = document.getElementById(id);
+      if (!win) return;
+      win.classList.add('active');
+      win.style.zIndex = ++topZ;
+    }
+
+    function closeWindow(id) {
+      const win = document.getElementById(id);
+      if (win) win.classList.remove('active');
+    }
+
+    function toggleMax(id) {
+      const win = document.getElementById(id);
+      if (!win) return;
+      if (win.dataset.maximized === 'true') {
+        win.style.top = win.dataset.prevTop;
+        win.style.left = win.dataset.prevLeft;
+        win.style.width = win.dataset.prevWidth;
+        win.style.height = win.dataset.prevHeight;
+        win.dataset.maximized = 'false';
+      } else {
+        win.dataset.prevTop = win.style.top;
+        win.dataset.prevLeft = win.style.left;
+        win.dataset.prevWidth = win.style.width;
+        win.dataset.prevHeight = win.style.height;
+        win.style.top = '0px';
+        win.style.left = '0px';
+        win.style.width = '100%';
+        win.style.height = '100%';
+        win.dataset.maximized = 'true';
+      }
+      win.style.zIndex = ++topZ;
+    }
+
+    // Fermer le menu Démarrer en cliquant sur le bureau
+    document.getElementById('desktop').addEventListener('mousedown', (e) => {
+      if (e.target.id === 'desktop') {
+        document.getElementById('start-menu').classList.remove('open');
+      }
+    });
+
+    // Déplacement des fenêtres (drag & drop)
+    document.querySelectorAll('.window').forEach((win) => {
+      const header = win.querySelector('.window-header');
+      win.addEventListener('mousedown', () => {
+        win.style.zIndex = ++topZ;
+      });
+
+      let dragging = false, offsetX = 0, offsetY = 0;
+
+      header.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.win-btn') || win.dataset.maximized === 'true') return;
+        dragging = true;
+        offsetX = e.clientX - win.offsetLeft;
+        offsetY = e.clientY - win.offsetTop;
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        win.style.left = (e.clientX - offsetX) + 'px';
+        win.style.top = Math.max(0, e.clientY - offsetY) + 'px';
+      });
+
+      document.addEventListener('mouseup', () => {
+        dragging = false;
+      });
+    });
+
+    // Horloge système en français
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock-time').textContent = now.toLocaleTimeString('fr-FR', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      document.getElementById('clock-date').textContent = now.toLocaleDateString('fr-FR');
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
