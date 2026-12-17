@@ -3,261 +3,837 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Windows 11 シミュレータ (ja-JP)</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>Windows 11 シミュレーター</title>
+  <style>
+    :root {
+      --bg-acrylic: rgba(243, 243, 243, 0.85);
+      --bg-acrylic-dark: rgba(32, 32, 32, 0.78);
+      --border-light: rgba(255, 255, 255, 0.45);
+      --accent: #0067c0;
+      --accent-hover: #1975c5;
+      --text-main: #1b1b1b;
+      --text-muted: #5f5f5f;
+      --shadow-win: 0 18px 48px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      color: var(--text-main);
+    }
+
+    /* Windows 11 Bloom Wallpaper (pure CSS) */
+    #desktop {
+      position: relative;
+      width: 100%;
+      height: calc(100% - 48px);
+      background:
+        radial-gradient(circle at 50% 48%, rgba(16, 130, 232, 0.95) 0%, rgba(12, 84, 178, 0.8) 28%, transparent 56%),
+        radial-gradient(ellipse at 32% 62%, rgba(92, 189, 255, 0.78) 0%, transparent 45%),
+        radial-gradient(ellipse at 68% 58%, rgba(25, 114, 214, 0.88) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 35%, rgba(154, 218, 255, 0.65) 0%, transparent 42%),
+        linear-gradient(135deg, #c7e2ff 0%, #98c7f7 45%, #d9ecff 100%);
+      overflow: hidden;
+    }
+
+    /* Decorative Bloom Petals */
+    .bloom-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .petal {
+      position: absolute;
+      border-radius: 50% 50% 50% 10%;
+      filter: blur(2px);
+      opacity: 0.75;
+    }
+    .p1 {
+      width: 340px; height: 340px;
+      background: linear-gradient(135deg, #1b8cff, #0b3c9d);
+      transform: translate(-55px, 20px) rotate(-35deg) skew(10deg);
+      box-shadow: inset 12px 12px 40px rgba(255,255,255,0.45);
+    }
+    .p2 {
+      width: 310px; height: 310px;
+      background: linear-gradient(225deg, #56c1ff, #0a58ca);
+      transform: translate(55px, 15px) rotate(125deg) skew(-10deg);
+      box-shadow: inset -10px 10px 35px rgba(255,255,255,0.45);
+    }
+    .p3 {
+      width: 240px; height: 240px;
+      background: linear-gradient(180deg, #9ce0ff, #0d6efd);
+      transform: translate(0px, -45px) rotate(45deg);
+      box-shadow: inset 0 15px 30px rgba(255,255,255,0.55);
+    }
+
+    /* Desktop Icons */
+    .desktop-icons {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 8px;
+      padding: 12px;
+      height: 100%;
+    }
+    .d-icon {
+      width: 78px;
+      padding: 8px 4px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+      font-size: 12px;
+      text-align: center;
+      transition: background 0.15s;
+    }
+    .d-icon:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .d-icon.selected {
+      background: rgba(255, 255, 255, 0.28);
+      outline: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    .d-icon .glyph {
+      font-size: 30px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+    /* Windows */
+    .window {
+      position: absolute;
+      min-width: 340px;
+      min-height: 220px;
+      width: 620px;
+      height: 410px;
+      background: rgba(250, 250, 250, 0.96);
+      backdrop-filter: blur(20px);
+      border-radius: 8px;
+      box-shadow: var(--shadow-win);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 10;
+      resize: both;
+      animation: winOpen 0.16s ease-out;
+    }
+    @keyframes winOpen {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .window.maximized {
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 0;
+      resize: none;
+    }
+    .window.minimized {
+      display: none;
+    }
+    .win-titlebar {
+      height: 36px;
+      background: rgba(243, 243, 243, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 12px;
+      cursor: default;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      flex-shrink: 0;
+    }
+    .win-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .win-controls {
+      display: flex;
+      height: 100%;
+    }
+    .win-btn {
+      width: 46px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-main);
+      transition: background 0.12s;
+    }
+    .win-btn:hover { background: rgba(0,0,0,0.07); }
+    .win-btn.close:hover { background: #e81123; color: #fff; }
+    .win-body {
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+      user-select: text;
+    }
+
+    /* App Specific Styles */
+    .notepad-area {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: "Consolas", "Yu Gothic UI", monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      background: transparent;
+    }
+    .explorer-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e5e5;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 12px;
+    }
+    .folder-item {
+      padding: 10px 6px;
+      border-radius: 6px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .folder-item:hover { background: rgba(0, 103, 192, 0.08); }
+    .folder-item .f-icon { font-size: 32px; margin-bottom: 4px; }
+
+    .settings-layout {
+      display: flex;
+      height: 100%;
+      gap: 16px;
+    }
+    .settings-nav {
+      width: 165px;
+      border-right: 1px solid #e5e5e5;
+      padding-right: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .s-nav-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .s-nav-item.active, .s-nav-item:hover { background: rgba(0,0,0,0.06); }
+    .s-card {
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      height: calc(100% - 64px);
+    }
+    .calc-display {
+      height: 54px;
+      text-align: right;
+      font-size: 28px;
+      font-weight: 600;
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      background: #fff;
+      border-radius: 6px;
+      border: 1px solid #e2e2e2;
+      overflow: hidden;
+    }
+    .calc-btn {
+      border: 1px solid #e5e5e5;
+      background: #fff;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .calc-btn:hover { background: #f0f0f0; }
+    .calc-btn.eq { background: var(--accent); color: #fff; border: none; }
+    .calc-btn.eq:hover { background: var(--accent-hover); }
+
+    /* Start Menu */
+    #start-menu {
+      position: fixed;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      width: 580px;
+      max-width: 94vw;
+      height: 540px;
+      max-height: 78vh;
+      background: rgba(242, 244, 248, 0.88);
+      backdrop-filter: blur(28px);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 28px 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 900;
+    }
+    #start-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .start-search {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(0,0,0,0.12);
+      background: #fff;
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 20px;
+    }
+    .start-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pinned-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .pin-app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      text-align: center;
+    }
+    .pin-app:hover { background: rgba(255,255,255,0.65); }
+    .pin-app .p-glyph { font-size: 26px; }
+    .rec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+    }
+    .rec-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .rec-item:hover { background: rgba(255,255,255,0.6); }
+    .rec-sub { font-size: 11px; color: var(--text-muted); }
+    .start-footer {
+      margin: 0 -28px;
+      padding: 12px 28px;
+      background: rgba(0,0,0,0.04);
+      border-top: 1px solid rgba(0,0,0,0.06);
+      border-radius: 0 0 10px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    /* Taskbar */
+    #taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: rgba(243, 243, 243, 0.82);
+      backdrop-filter: blur(24px);
+      border-top: 1px solid rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      z-index: 1000;
+    }
+    .tb-center {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tb-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      position: relative;
+      transition: background 0.12s, transform 0.1s;
+    }
+    .tb-btn:hover { background: rgba(255, 255, 255, 0.65); }
+    .tb-btn:active { transform: scale(0.92); }
+    .tb-btn.running::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .win-logo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      width: 18px;
+      height: 18px;
+    }
+    .win-logo span {
+      background: linear-gradient(135deg, #25a6ff, #0067c0);
+      border-radius: 1px;
+    }
+    .tb-right {
+      position: absolute;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .tb-clock {
+      text-align: right;
+      line-height: 1.25;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .tb-clock:hover { background: rgba(255,255,255,0.55); }
+
+    /* Context Menu */
+    #context-menu {
+      position: fixed;
+      width: 210px;
+      background: rgba(248, 248, 248, 0.94);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.18);
+      padding: 6px;
+      display: none;
+      z-index: 2000;
+      font-size: 13px;
+    }
+    .ctx-item {
+      padding: 7px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .ctx-item:hover { background: rgba(0,0,0,0.07); }
+    .ctx-sep { height: 1px; background: rgba(0,0,0,0.08); margin: 4px 0; }
+  </style>
 </head>
-<body class="theme-light wallpaper-bloom">
-  <!-- 電源・ブート画面 -->
-  <div id="power-screen" class="power-screen hidden">
-    <div class="boot-logo">
-      <svg viewBox="0 0 88 88" width="72" height="72">
-        <rect x="0" y="0" width="41" height="41" fill="#0078D4"/>
-        <rect x="47" y="0" width="41" height="41" fill="#0078D4"/>
-        <rect x="0" y="47" width="41" height="41" fill="#0078D4"/>
-        <rect x="47" y="47" width="41" height="41" fill="#0078D4"/>
-      </svg>
-    </div>
-    <div class="boot-spinner"></div>
-    <div id="power-status-text" class="power-status-text">再起動しています...</div>
-    <button id="power-on-btn" class="power-on-btn hidden">電源を入れる</button>
-  </div>
-
-  <!-- ロック画面 -->
-  <div id="lock-screen" class="lock-screen">
-    <div class="lock-overlay" id="lock-clock-view">
-      <div class="lock-time" id="lock-time">09:41</div>
-      <div class="lock-date" id="lock-date">11月25日 水曜日</div>
-      <div class="lock-hint">クリックまたはスペースキーを押してロックを解除</div>
-    </div>
-    <div class="login-overlay hidden" id="lock-login-view">
-      <div class="login-avatar">
-        <svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor">
-          <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/>
-        </svg>
-      </div>
-      <div class="login-username">ユーザー (Windows 11)</div>
-      <div class="login-form">
-        <input type="password" id="login-pin" placeholder="PIN (任意・空欄でも可)" maxlength="12" />
-        <button id="login-submit" title="サインイン">→</button>
-      </div>
-      <div class="login-sub">サインイン オプション: PIN / パスワード</div>
-    </div>
-  </div>
-
-  <!-- デスクトップ領域 -->
-  <div id="desktop" class="desktop">
-    <!-- 夜間モードオーバーレイ -->
-    <div id="night-light-overlay" class="night-light-overlay"></div>
-
-    <!-- デスクトップアイコン -->
-    <div id="desktop-icons" class="desktop-icons"></div>
-
-    <!-- コンテキストメニュー（右クリック） -->
-    <div id="context-menu" class="context-menu hidden">
-      <div class="ctx-item" data-action="view-toggle">表示アイコンサイズ切替</div>
-      <div class="ctx-item" data-action="sort-icons">名前の順に並べ替え</div>
-      <div class="ctx-item" data-action="refresh">最新の情報に更新 (F5)</div>
-      <div class="ctx-sep"></div>
-      <div class="ctx-item" data-action="new-folder">新規作成 → フォルダー</div>
-      <div class="ctx-item" data-action="new-txt">新規作成 → テキスト ドキュメント</div>
-      <div class="ctx-sep"></div>
-      <div class="ctx-item" data-action="open-settings">個人用設定</div>
-      <div class="ctx-item" data-action="open-terminal">ターミナルで開く</div>
+<body>
+  <div id="desktop">
+    <div class="bloom-layer">
+      <div class="petal p1"></div>
+      <div class="petal p2"></div>
+      <div class="petal p3"></div>
     </div>
 
-    <!-- アプリウィンドウコンテナ -->
-    <div id="windows-container" class="windows-container"></div>
-
-    <!-- ウィジェットパネル -->
-    <div id="widgets-panel" class="flyout-panel widgets-panel hidden">
-      <div class="widgets-header">
-        <span id="widgets-date-title">2026年11月25日</span>
-        <span class="widgets-badge">ja-JP</span>
+    <div class="desktop-icons" id="desktop-icons">
+      <div class="d-icon" ondblclick="openApp('explorer')">
+        <div class="glyph">📁</div>
+        <div>エクスプローラー</div>
       </div>
-      <div class="widgets-grid">
-        <div class="widget-card weather-card">
-          <div class="widget-title">天気 — 東京</div>
-          <div class="weather-main">
-            <span class="weather-icon">☀️</span>
-            <span class="weather-temp">15°C</span>
-            <span class="weather-desc">晴れ / 湿度 42%</span>
-          </div>
-          <div class="weather-forecast">
-            <div><span>木</span><span>🌤️ 14°</span></div>
-            <div><span>金</span><span>🌧️ 11°</span></div>
-            <div><span>土</span><span>☀️ 16°</span></div>
-            <div><span>日</span><span>☀️ 17°</span></div>
-          </div>
-        </div>
-        <div class="widget-card">
-          <div class="widget-title">クイックメモ</div>
-          <textarea id="widget-memo" class="widget-memo" placeholder="ここにメモを入力..."></textarea>
-        </div>
-        <div class="widget-card">
-          <div class="widget-title">システムモニター</div>
-          <div class="widget-stat"><span>CPU 使用率</span><span id="widget-cpu">14%</span></div>
-          <div class="progress-bar"><div id="widget-cpu-bar" class="progress-fill" style="width:14%"></div></div>
-          <div class="widget-stat" style="margin-top:8px;"><span>メモリ (16.0 GB)</span><span id="widget-ram">42%</span></div>
-          <div class="progress-bar"><div id="widget-ram-bar" class="progress-fill" style="width:42%"></div></div>
-        </div>
-        <div class="widget-card">
-          <div class="widget-title">日本のニュース</div>
-          <ul class="news-list">
-            <li>次世代AIデスクトップ体験の進化とクラウド連携</li>
-            <li>関東地方は週末にかけて秋晴れの行楽日和に</li>
-            <li>国内ソフトウェア開発における日本語ローカライズ動向</li>
-          </ul>
-        </div>
+      <div class="d-icon" ondblclick="openApp('edge')">
+        <div class="glyph">🌐</div>
+        <div>Microsoft Edge</div>
       </div>
-    </div>
-
-    <!-- スタートメニュー -->
-    <div id="start-menu" class="flyout-panel start-menu hidden">
-      <div class="start-search-box">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="start-search-input" placeholder="アプリ、設定、ドキュメントを検索" />
+      <div class="d-icon" ondblclick="openApp('notepad')">
+        <div class="glyph">📝</div>
+        <div>メモ帳</div>
       </div>
-      <div class="start-section-header">
-        <span>ピン留め済み</span>
-        <button id="start-all-apps-btn" class="pill-btn">すべてのアプリ &gt;</button>
+      <div class="d-icon" ondblclick="openApp('calc')">
+        <div class="glyph">🧮</div>
+        <div>電卓</div>
       </div>
-      <div id="start-pinned-grid" class="start-pinned-grid"></div>
-      <div class="start-section-header">
-        <span>おすすめ</span>
+      <div class="d-icon" ondblclick="openApp('settings')">
+        <div class="glyph">⚙️</div>
+        <div>設定</div>
       </div>
-      <div id="start-recommended-list" class="start-recommended-list"></div>
-      <div class="start-footer">
-        <div class="start-user">
-          <div class="start-user-avatar">ユ</div>
-          <span>ユーザー</span>
-        </div>
-        <div class="start-power-wrapper">
-          <button id="start-power-btn" class="icon-btn" title="電源">⏻</button>
-          <div id="power-menu" class="power-menu hidden">
-            <div class="power-item" data-power="lock">🔒 ロック</div>
-            <div class="power-item" data-power="sleep">🌙 スリープ</div>
-            <div class="power-item" data-power="shutdown">⏻ シャットダウン</div>
-            <div class="power-item" data-power="restart">🔄 再起動</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- クイック設定フライアウト -->
-    <div id="quick-settings" class="flyout-panel quick-settings hidden">
-      <div class="qs-grid">
-        <button class="qs-tile active" data-qs="wifi">
-          <span class="qs-icon">📶</span>
-          <span class="qs-label">Wi-Fi</span>
-        </button>
-        <button class="qs-tile active" data-qs="bluetooth">
-          <span class="qs-icon">ᛒ</span>
-          <span class="qs-label">Bluetooth</span>
-        </button>
-        <button class="qs-tile" data-qs="airplane">
-          <span class="qs-icon">✈️</span>
-          <span class="qs-label">機内モード</span>
-        </button>
-        <button class="qs-tile" data-qs="battery">
-          <span class="qs-icon">🔋</span>
-          <span class="qs-label">バッテリー節約</span>
-        </button>
-        <button class="qs-tile" data-qs="night">
-          <span class="qs-icon">🌙</span>
-          <span class="qs-label">夜間モード</span>
-        </button>
-        <button class="qs-tile" data-qs="theme">
-          <span class="qs-icon">🌓</span>
-          <span class="qs-label">ダークテーマ</span>
-        </button>
-      </div>
-      <div class="qs-sliders">
-        <div class="qs-slider-row">
-          <span>☀️</span>
-          <input type="range" id="brightness-slider" min="40" max="100" value="100" title="明るさ" />
-          <span id="brightness-val">100%</span>
-        </div>
-        <div class="qs-slider-row">
-          <span>🔊</span>
-          <input type="range" id="volume-slider" min="0" max="100" value="75" title="音量" />
-          <span id="volume-val">75%</span>
-        </div>
-      </div>
-      <div class="qs-footer">
-        <span>🔋 94% 残り約 8 時間</span>
-        <button id="qs-open-settings" class="icon-btn" title="すべての設定">⚙️</button>
-      </div>
-    </div>
-
-    <!-- 通知センター・カレンダー -->
-    <div id="notification-center" class="flyout-panel notification-center hidden">
-      <div class="notif-section">
-        <div class="notif-header">
-          <span>通知</span>
-          <button id="clear-notifs-btn" class="pill-btn">すべてクリア</button>
-        </div>
-        <div id="notif-list" class="notif-list"></div>
-      </div>
-      <div class="calendar-section">
-        <div class="cal-header">
-          <span id="cal-full-date">2026年11月25日 水曜日</span>
-          <div class="cal-nav">
-            <button id="cal-prev" class="icon-btn">▲</button>
-            <button id="cal-next" class="icon-btn">▼</button>
-          </div>
-        </div>
-        <div id="cal-month-label" class="cal-month-label">2026年 11月</div>
-        <div class="cal-weekdays">
-          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
-        </div>
-        <div id="cal-days" class="cal-days"></div>
-      </div>
-    </div>
-
-    <!-- タスクバー -->
-    <div id="taskbar" class="taskbar">
-      <div class="taskbar-left">
-        <button id="tb-widgets-btn" class="tb-widget-btn" title="ウィジェット">
-          <span>☀️</span>
-          <div class="tb-weather-text">
-            <strong>15°C</strong>
-            <span>晴れ</span>
-          </div>
-        </button>
-      </div>
-
-      <div class="taskbar-center">
-        <button id="tb-start-btn" class="tb-icon-btn" title="スタート">
-          <svg viewBox="0 0 24 24" width="22" height="22">
-            <rect x="2" y="2" width="9" height="9" rx="1.5" fill="#0078D4"/>
-            <rect x="13" y="2" width="9" height="9" rx="1.5" fill="#0078D4"/>
-            <rect x="2" y="13" width="9" height="9" rx="1.5" fill="#0078D4"/>
-            <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#0078D4"/>
-          </svg>
-        </button>
-        <div id="tb-search-pill" class="tb-search-pill">
-          <span>🔍</span>
-          <span>検索</span>
-        </div>
-        <div id="tb-apps" class="tb-apps"></div>
-      </div>
-
-      <div class="taskbar-right">
-        <button id="tb-ime-btn" class="tb-tray-btn" title="Microsoft IME (日本語 / 半角英数切替)">あ</button>
-        <button id="tb-qs-btn" class="tb-tray-btn" title="クイック設定">
-          <span>📶</span>
-          <span>🔊</span>
-          <span>🔋</span>
-        </button>
-        <button id="tb-clock-btn" class="tb-clock-btn" title="日付と時刻・通知">
-          <span id="tb-time">09:41</span>
-          <span id="tb-date">2026/11/25</span>
-        </button>
-        <div id="tb-show-desktop" class="tb-show-desktop" title="デスクトップの表示"></div>
+      <div class="d-icon" ondblclick="openApp('trash')">
+        <div class="glyph">🗑️</div>
+        <div>ごみ箱</div>
       </div>
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <!-- Start Menu -->
+  <div id="start-menu">
+    <input type="text" class="start-search" placeholder="アプリ、設定、ドキュメントを検索..." oninput="filterStartApps(this.value)" />
+    <div class="start-section-title">
+      <span>ピン留め済み</span>
+      <span style="font-size:11px;font-weight:400;color:#555;">すべてのアプリ &gt;</span>
+    </div>
+    <div class="pinned-grid" id="pinned-grid">
+      <div class="pin-app" data-name="edge ブラウザ" onclick="openApp('edge');toggleStart(false)"><span class="p-glyph">🌐</span><span>Edge</span></div>
+      <div class="pin-app" data-name="エクスプローラー ファイル" onclick="openApp('explorer');toggleStart(false)"><span class="p-glyph">📁</span><span>エクスプローラー</span></div>
+      <div class="pin-app" data-name="メモ帳 テキスト" onclick="openApp('notepad');toggleStart(false)"><span class="p-glyph">📝</span><span>メモ帳</span></div>
+      <div class="pin-app" data-name="電卓 計算" onclick="openApp('calc');toggleStart(false)"><span class="p-glyph">🧮</span><span>電卓</span></div>
+      <div class="pin-app" data-name="設定 システム" onclick="openApp('settings');toggleStart(false)"><span class="p-glyph">⚙️</span><span>設定</span></div>
+      <div class="pin-app" data-name="ターミナル コマンド" onclick="openApp('terminal');toggleStart(false)"><span class="p-glyph">💻</span><span>ターミナル</span></div>
+    </div>
+
+    <div class="start-section-title">
+      <span>おすすめ</span>
+      <span style="font-size:11px;font-weight:400;color:#555;">その他 &gt;</span>
+    </div>
+    <div class="rec-grid">
+      <div class="rec-item" onclick="openApp('notepad');toggleStart(false)">
+        <span style="font-size:22px;">📄</span>
+        <div><div>ようこそ.txt</div><div class="rec-sub">最近開いたファイル</div></div>
+      </div>
+      <div class="rec-item" onclick="openApp('explorer');toggleStart(false)">
+        <span style="font-size:22px;">🖼️</span>
+        <div><div>ピクチャ</div><div class="rec-sub">フォルダー</div></div>
+      </div>
+    </div>
+
+    <div class="start-footer">
+      <div>👤 ユーザー</div>
+      <div style="cursor:pointer;" onclick="alert('シャットダウンはシミュレーションです。')" title="電源">⏻</div>
+    </div>
+  </div>
+
+  <!-- Taskbar -->
+  <div id="taskbar">
+    <div class="tb-center">
+      <button class="tb-btn" title="スタート" onclick="toggleStart()">
+        <div class="win-logo"><span></span><span></span><span></span><span></span></div>
+      </button>
+      <button class="tb-btn" title="検索" onclick="toggleStart(true)">🔍</button>
+      <button class="tb-btn" id="tb-explorer" title="エクスプローラー" onclick="openApp('explorer')">📁</button>
+      <button class="tb-btn" id="tb-edge" title="Microsoft Edge" onclick="openApp('edge')">🌐</button>
+      <button class="tb-btn" id="tb-notepad" title="メモ帳" onclick="openApp('notepad')">📝</button>
+      <button class="tb-btn" id="tb-calc" title="電卓" onclick="openApp('calc')">🧮</button>
+      <button class="tb-btn" id="tb-settings" title="設定" onclick="openApp('settings')">⚙️</button>
+    </div>
+    <div class="tb-right">
+      <span>あ</span>
+      <span>🔊</span>
+      <span>📶</span>
+      <div class="tb-clock" id="tb-clock">
+        <div id="clock-time">12:00</div>
+        <div id="clock-date">2026/01/01</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context Menu -->
+  <div id="context-menu">
+    <div class="ctx-item" onclick="hideCtx()">表示 &nbsp;▸</div>
+    <div class="ctx-item" onclick="hideCtx()">並べ替え &nbsp;▸</div>
+    <div class="ctx-item" onclick="location.reload()">最新の情報に更新</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" onclick="openApp('notepad');hideCtx()">新規テキスト ドキュメント</div>
+    <div class="ctx-item" onclick="openApp('terminal');hideCtx()">ターミナルで開く</div>
+    <div class="ctx-item" onclick="openApp('settings');hideCtx()">個人用設定</div>
+  </div>
+
+  <script>
+    let zIndexCounter = 20;
+    const openWindows = {};
+    const desktop = document.getElementById("desktop");
+    const startMenu = document.getElementById("start-menu");
+    const ctxMenu = document.getElementById("context-menu");
+
+    // Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-time").textContent = now.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("clock-date").textContent = now.toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit" });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Start Menu
+    function toggleStart(force) {
+      if (typeof force === "boolean") {
+        startMenu.classList.toggle("open", force);
+      } else {
+        startMenu.classList.toggle("open");
+      }
+    }
+
+    function filterStartApps(q) {
+      const val = q.trim().toLowerCase();
+      document.querySelectorAll(".pin-app").forEach(el => {
+        el.style.display = el.dataset.name.toLowerCase().includes(val) ? "flex" : "none";
+      });
+    }
+
+    // Desktop Selection & Context Menu
+    desktop.addEventListener("click", (e) => {
+      if (e.target === desktop || e.target.classList.contains("bloom-layer")) {
+        toggleStart(false);
+        hideCtx();
+        document.querySelectorAll(".d-icon").forEach(i => i.classList.remove("selected"));
+      }
+    });
+    document.querySelectorAll(".d-icon").forEach(icon => {
+      icon.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".d-icon").forEach(i => i.classList.remove("selected"));
+        icon.classList.add("selected");
+      });
+    });
+    desktop.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      ctxMenu.style.display = "block";
+      ctxMenu.style.left = Math.min(e.clientX, window.innerWidth - 220) + "px";
+      ctxMenu.style.top = Math.min(e.clientY, window.innerHeight - 220) + "px";
+    });
+    function hideCtx() { ctxMenu.style.display = "none"; }
+
+    // App Definitions
+    const apps = {
+      explorer: {
+        title: "エクスプローラー",
+        icon: "📁",
+        content: `
+          <div class="explorer-bar">PC &gt; ホーム</div>
+          <div class="explorer-grid">
+            <div class="folder-item" ondblclick="openApp('notepad')"><div class="f-icon">📄</div>ようこそ.txt</div>
+            <div class="folder-item"><div class="f-icon">📁</div>デスクトップ</div>
+            <div class="folder-item"><div class="f-icon">📁</div>ダウンロード</div>
+            <div class="folder-item"><div class="f-icon">📁</div>ドキュメント</div>
+            <div class="folder-item"><div class="f-icon">🖼️</div>ピクチャ</div>
+            <div class="folder-item"><div class="f-icon">🎵</div>ミュージック</div>
+          </div>`
+      },
+      notepad: {
+        title: "メモ帳 - ようこそ.txt",
+        icon: "📝",
+        content: `<textarea class="notepad-area">Windows 11 シミュレーター (日本語版) へようこそ！\n\n・デスクトップアイコンをダブルクリックしてアプリを開きます。\n・ウィンドウのタイトルバーをドラッグして移動できます。\n・右クリックでコンテキストメニューを表示します。</textarea>`
+      },
+      edge: {
+        title: "Microsoft Edge",
+        icon: "🌐",
+        content: `
+          <div style="display:flex;gap:8px;margin-bottom:16px;">
+            <input type="text" value="https://www.microsoft.com/ja-jp/windows" style="flex:1;padding:6px 12px;border-radius:16px;border:1px solid #ccc;font-size:13px;" readonly />
+          </div>
+          <div style="text-align:center;padding:30px 10px;">
+            <h2 style="margin:0 0 8px;color:#0067c0;">Microsoft Edge</h2>
+            <p style="color:#555;font-size:13px;">オフラインのシミュレーター画面です。新しいタブが開かれています。</p>
+          </div>`
+      },
+      calc: {
+        title: "電卓",
+        icon: "🧮",
+        width: 340,
+        height: 440,
+        content: `
+          <div class="calc-display" id="calc-disp">0</div>
+          <div class="calc-grid">
+            <button class="calc-btn" onclick="calcInput('C')">C</button>
+            <button class="calc-btn" onclick="calcInput('(')">(</button>
+            <button class="calc-btn" onclick="calcInput(')')">)</button>
+            <button class="calc-btn" onclick="calcInput('/')">÷</button>
+            <button class="calc-btn" onclick="calcInput('7')">7</button>
+            <button class="calc-btn" onclick="calcInput('8')">8</button>
+            <button class="calc-btn" onclick="calcInput('9')">9</button>
+            <button class="calc-btn" onclick="calcInput('*')">×</button>
+            <button class="calc-btn" onclick="calcInput('4')">4</button>
+            <button class="calc-btn" onclick="calcInput('5')">5</button>
+            <button class="calc-btn" onclick="calcInput('6')">6</button>
+            <button class="calc-btn" onclick="calcInput('-')">−</button>
+            <button class="calc-btn" onclick="calcInput('1')">1</button>
+            <button class="calc-btn" onclick="calcInput('2')">2</button>
+            <button class="calc-btn" onclick="calcInput('3')">3</button>
+            <button class="calc-btn" onclick="calcInput('+')">+</button>
+            <button class="calc-btn" onclick="calcInput('0')" style="grid-column:span 2;">0</button>
+            <button class="calc-btn" onclick="calcInput('.')">.</button>
+            <button class="calc-btn eq" onclick="calcInput('=')">=</button>
+          </div>`
+      },
+      settings: {
+        title: "設定",
+        icon: "⚙️",
+        content: `
+          <div class="settings-layout">
+            <div class="settings-nav">
+              <div class="s-nav-item active">システム</div>
+              <div class="s-nav-item">Bluetooth とデバイス</div>
+              <div class="s-nav-item">ネットワーク</div>
+              <div class="s-nav-item">個人用設定</div>
+              <div class="s-nav-item">アプリ</div>
+            </div>
+            <div style="flex:1;">
+              <h3 style="margin-top:0;">システム</h3>
+              <div class="s-card"><div><strong>ディスプレイ</strong><div style="font-size:12px;color:#666;">明るさ、夜間モード</div></div><span>&gt;</span></div>
+              <div class="s-card"><div><strong>サウンド</strong><div style="font-size:12px;color:#666;">音量レベル、出力デバイス</div></div><span>&gt;</span></div>
+              <div class="s-card"><div><strong>バージョン情報</strong><div style="font-size:12px;color:#666;">Windows 11 シミュレーター (ja-JP)</div></div><span>&gt;</span></div>
+            </div>
+          </div>`
+      },
+      terminal: {
+        title: "Windows ターミナル",
+        icon: "💻",
+        content: `<div style="background:#0c0c0c;color:#cccccc;font-family:Consolas,monospace;font-size:13px;padding:12px;height:100%;border-radius:4px;">Windows PowerShell<br>Copyright (C) Microsoft Corporation.<br><br>PS C:\\Users\\User&gt; echo "こんにちは、Windows 11!"<br>こんにちは、Windows 11!<br>PS C:\\Users\\User&gt; _</div>`
+      },
+      trash: {
+        title: "ごみ箱",
+        icon: "🗑️",
+        content: `<div style="text-align:center;color:#666;padding-top:80px;font-size:13px;">このフォルダーは空です。</div>`
+      }
+    };
+
+    // Calculator Logic
+    let calcExpr = "";
+    function calcInput(key) {
+      const disp = document.getElementById("calc-disp");
+      if (!disp) return;
+      if (key === "C") {
+        calcExpr = "";
+        disp.textContent = "0";
+      } else if (key === "=") {
+        try {
+          calcExpr = String(Function('"use strict";return (' + calcExpr + ')')());
+          disp.textContent = calcExpr;
+        } catch {
+          disp.textContent = "エラー";
+          calcExpr = "";
+        }
+      } else {
+        calcExpr += key;
+        disp.textContent = calcExpr;
+      }
+    }
+
+    // Open & Manage Windows
+    function openApp(id) {
+      toggleStart(false);
+      if (openWindows[id]) {
+        const win = openWindows[id];
+        win.classList.remove("minimized");
+        win.style.zIndex = ++zIndexCounter;
+        return;
+      }
+      const cfg = apps[id];
+      if (!cfg) return;
+
+      const win = document.createElement("div");
+      win.className = "window";
+      win.style.width = (cfg.width || 620) + "px";
+      win.style.height = (cfg.height || 410) + "px";
+      const offset = Object.keys(openWindows).length * 28;
+      win.style.left = Math.min(120 + offset, window.innerWidth - 360) + "px";
+      win.style.top = Math.min(60 + offset, window.innerHeight - 260) + "px";
+      win.style.zIndex = ++zIndexCounter;
+
+      win.innerHTML = `
+        <div class="win-titlebar">
+          <div class="win-title"><span>${cfg.icon}</span><span>${cfg.title}</span></div>
+          <div class="win-controls">
+            <button class="win-btn" title="最小化" onclick="minWin('${id}')">─</button>
+            <button class="win-btn" title="最大化" onclick="maxWin('${id}')">☐</button>
+            <button class="win-btn close" title="閉じる" onclick="closeWin('${id}')">✕</button>
+          </div>
+        </div>
+        <div class="win-body">${cfg.content}</div>
+      `;
+
+      win.addEventListener("mousedown", () => win.style.zIndex = ++zIndexCounter);
+      makeDraggable(win, win.querySelector(".win-titlebar"));
+      desktop.appendChild(win);
+      openWindows[id] = win;
+
+      const tbBtn = document.getElementById("tb-" + id);
+      if (tbBtn) tbBtn.classList.add("running");
+    }
+
+    function minWin(id) {
+      if (openWindows[id]) openWindows[id].classList.add("minimized");
+    }
+    function maxWin(id) {
+      if (openWindows[id]) openWindows[id].classList.toggle("maximized");
+    }
+    function closeWin(id) {
+      if (openWindows[id]) {
+        openWindows[id].remove();
+        delete openWindows[id];
+        const tbBtn = document.getElementById("tb-" + id);
+        if (tbBtn) tbBtn.classList.remove("running");
+      }
+    }
+
+    function makeDraggable(win, handle) {
+      let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+      handle.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".win-controls") || win.classList.contains("maximized")) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = win.offsetLeft;
+        origY = win.offsetTop;
+      });
+      document.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        win.style.left = (origX + e.clientX - startX) + "px";
+        win.style.top = Math.max(0, origY + e.clientY - startY) + "px";
+      });
+      document.addEventListener("mouseup", () => { dragging = false; });
+    }
+  </script>
 </body>
 </html>
