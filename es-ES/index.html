@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windows 11 Simulator</title>
+  <style>
+    :root {
+      --bg-glass: rgba(243, 243, 243, 0.78);
+      --bg-glass-dark: rgba(32, 32, 32, 0.8);
+      --border-glass: rgba(255, 255, 255, 0.45);
+      --accent: #0067c0;
+      --accent-hover: #005ba1;
+      --text-main: #1b1b1b;
+      --text-muted: #5c5c5c;
+      --shadow-win: 0 24px 60px rgba(0, 0, 0, 0.28), 0 0 1px rgba(0, 0, 0, 0.2);
+      --shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.22);
+      --font: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--text-main);
+    }
+
+    /* Fondo de escritorio estilo Windows 11 Bloom */
+    #desktop {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background:
+        radial-gradient(circle at 50% 48%, #4da6ff 0%, #1d5ed8 26%, transparent 55%),
+        radial-gradient(circle at 38% 58%, #67b2ff 0%, #0f3b8c 32%, transparent 60%),
+        radial-gradient(circle at 64% 55%, #3b82f6 0%, #172554 38%, transparent 65%),
+        linear-gradient(135deg, #c7e0f4 0%, #7aa7e0 42%, #284b8c 78%, #102040 100%);
+      overflow: hidden;
+    }
+
+    /* Iconos del escritorio */
+    .desktop-icons {
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 6px;
+      padding: 12px;
+      height: calc(100vh - 48px);
+    }
+
+    .desk-icon {
+      width: 78px;
+      padding: 8px 4px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .desk-icon:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .desk-icon.selected {
+      background: rgba(255, 255, 255, 0.28);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .desk-icon .ico {
+      font-size: 32px;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    }
+
+    .desk-icon span {
+      font-size: 11.5px;
+      color: #fff;
+      text-align: center;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    /* Ventanas */
+    .window {
+      position: absolute;
+      min-width: 340px;
+      min-height: 240px;
+      background: rgba(249, 249, 249, 0.94);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: 8px;
+      box-shadow: var(--shadow-win);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: winOpen 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes winOpen {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .window.maximized {
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: calc(100vh - 48px) !important;
+      border-radius: 0;
+    }
+
+    .titlebar {
+      height: 36px;
+      background: rgba(240, 243, 249, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 12px;
+      cursor: default;
+      flex-shrink: 0;
+    }
+
+    .titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #222;
+      font-weight: 500;
+    }
+
+    .win-controls {
+      display: flex;
+      height: 100%;
+    }
+
+    .win-btn {
+      width: 46px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #222;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .win-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .win-btn.close:hover {
+      background: #c42b1c;
+      color: #fff;
+    }
+
+    .win-body {
+      flex: 1;
+      overflow: auto;
+      background: #fff;
+      font-size: 13px;
+      user-select: text;
+    }
+
+    /* Contenido apps */
+    .notepad-area {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 14px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #111;
+    }
+
+    .explorer-toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #f3f6fa;
+      border-bottom: 1px solid #e5e5e5;
+      align-items: center;
+    }
+
+    .explorer-path {
+      flex: 1;
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: #333;
+    }
+
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .folder-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .folder-item:hover {
+      background: #e5f1fb;
+    }
+
+    .folder-item .f-ico {
+      font-size: 32px;
+    }
+
+    .settings-wrap {
+      display: flex;
+      height: 100%;
+      background: #f3f3f3;
+    }
+
+    .settings-nav {
+      width: 190px;
+      padding: 12px 8px;
+      border-right: 1px solid #e5e5e5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .settings-nav-item {
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .settings-nav-item:hover, .settings-nav-item.active {
+      background: rgba(0, 0, 0, 0.05);
+      font-weight: 500;
+    }
+
+    .settings-content {
+      flex: 1;
+      padding: 20px 24px;
+    }
+
+    .settings-card {
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .calc-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #f3f3f3;
+      padding: 8px;
+    }
+
+    .calc-display {
+      text-align: right;
+      font-size: 36px;
+      font-weight: 600;
+      padding: 18px 12px 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .calc-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .calc-btn {
+      border: 1px solid #e5e5e5;
+      border-radius: 5px;
+      background: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .calc-btn:hover { background: #f0f0f0; }
+    .calc-btn.op { background: #f9f9f9; }
+    .calc-btn.eq {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .calc-btn.eq:hover { background: var(--accent-hover); }
+
+    /* Menú Inicio */
+    #start-menu {
+      position: fixed;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      width: 600px;
+      max-width: calc(100vw - 24px);
+      height: 540px;
+      max-height: calc(100vh - 80px);
+      background: rgba(242, 242, 242, 0.88);
+      backdrop-filter: blur(36px);
+      -webkit-backdrop-filter: blur(36px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 8px;
+      box-shadow: var(--shadow-menu);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 9000;
+      overflow: hidden;
+    }
+
+    #start-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .start-inner {
+      padding: 24px 32px 16px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .start-search {
+      width: 100%;
+      padding: 8px 14px 8px 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-bottom: 2px solid var(--accent);
+      background: rgba(255, 255, 255, 0.9);
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 22px;
+    }
+
+    .start-search-wrap {
+      position: relative;
+    }
+
+    .start-search-wrap::before {
+      content: "🔍";
+      position: absolute;
+      left: 12px;
+      top: 7px;
+      font-size: 13px;
+      opacity: 0.7;
+    }
+
+    .start-section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #222;
+    }
+
+    .start-pill {
+      font-size: 11px;
+      font-weight: 400;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 4px;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+
+    .pinned-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px 6px;
+      margin-bottom: 24px;
+    }
+
+    .pinned-app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .pinned-app:hover {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .pinned-app .p-ico { font-size: 26px; }
+    .pinned-app span { font-size: 11px; text-align: center; color: #222; }
+
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .rec-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .rec-item:hover {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .rec-item .r-ico { font-size: 22px; }
+    .rec-item .r-name { font-size: 12px; font-weight: 500; }
+    .rec-item .r-sub { font-size: 11px; color: var(--text-muted); }
+
+    .start-footer {
+      height: 58px;
+      background: rgba(0, 0, 0, 0.04);
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      padding: 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .user-chip:hover { background: rgba(255, 255, 255, 0.5); }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .power-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .power-btn:hover { background: rgba(255, 255, 255, 0.6); }
+
+    /* Barra de tareas */
+    #taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border-top: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      z-index: 9500;
+    }
+
+    .tb-center {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tb-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.12s, transform 0.08s;
+    }
+
+    .tb-btn:hover { background: rgba(255, 255, 255, 0.55); }
+    .tb-btn:active { transform: scale(0.92); }
+    .tb-btn.active { background: rgba(255, 255, 255, 0.72); }
+
+    .tb-btn.running::after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      width: 6px;
+      height: 3px;
+      border-radius: 2px;
+      background: #777;
+      transition: width 0.15s, background 0.15s;
+    }
+
+    .tb-btn.active.running::after {
+      width: 16px;
+      background: var(--accent);
+    }
+
+    .win-logo {
+      display: grid;
+      grid-template-columns: repeat(2, 9px);
+      grid-template-rows: repeat(2, 9px);
+      gap: 2px;
+    }
+
+    .win-logo i {
+      display: block;
+      background: linear-gradient(135deg, #29a3ff, #0067c0);
+      border-radius: 1px;
+    }
+
+    .tb-tray {
+      position: absolute;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #1b1b1b;
+    }
+
+    .tray-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .tray-group:hover { background: rgba(255, 255, 255, 0.5); }
+
+    .clock {
+      text-align: right;
+      line-height: 1.25;
+      font-size: 11.5px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .clock:hover { background: rgba(255, 255, 255, 0.5); }
+
+    /* Menú contextual del escritorio */
+    #ctx-menu {
+      position: fixed;
+      min-width: 210px;
+      background: rgba(248, 248, 248, 0.92);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      box-shadow: var(--shadow-menu);
+      padding: 6px;
+      display: none;
+      z-index: 9999;
+      font-size: 13px;
+    }
+
+    .ctx-item {
+      padding: 7px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ctx-item:hover { background: rgba(0, 0, 0, 0.06); }
+    .ctx-sep { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 4px 8px; }
+  </style>
+</head>
+<body>
+  <div id="desktop">
+    <div class="desktop-icons" id="desktop-icons">
+      <div class="desk-icon" ondblclick="openApp('explorer')">
+        <div class="ico">💻</div>
+        <span>Este equipo</span>
+      </div>
+      <div class="desk-icon" ondblclick="openApp('explorer')">
+        <div class="ico">🗑️</div>
+        <span>Papelera de reciclaje</span>
+      </div>
+      <div class="desk-icon" ondblclick="openApp('notepad')">
+        <div class="ico">📝</div>
+        <span>Bloc de notas</span>
+      </div>
+      <div class="desk-icon" ondblclick="openApp('calc')">
+        <div class="ico">🧮</div>
+        <span>Calculadora</span>
+      </div>
+      <div class="desk-icon" ondblclick="openApp('settings')">
+        <div class="ico">⚙️</div>
+        <span>Configuración</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú Inicio -->
+  <div id="start-menu">
+    <div class="start-inner">
+      <div class="start-search-wrap">
+        <input type="text" class="start-search" placeholder="Escribe aquí para buscar aplicaciones, configuración y documentos" />
+      </div>
+
+      <div class="start-section-title">
+        <span>Anclados</span>
+        <span class="start-pill">Todas las aplicaciones ›</span>
+      </div>
+
+      <div class="pinned-grid">
+        <div class="pinned-app" onclick="openApp('explorer'); toggleStart(false)">
+          <div class="p-ico">📁</div><span>Explorador</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('notepad'); toggleStart(false)">
+          <div class="p-ico">📝</div><span>Bloc de notas</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('calc'); toggleStart(false)">
+          <div class="p-ico">🧮</div><span>Calculadora</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('settings'); toggleStart(false)">
+          <div class="p-ico">⚙️</div><span>Configuración</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('browser'); toggleStart(false)">
+          <div class="p-ico">🌐</div><span>Edge</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('explorer'); toggleStart(false)">
+          <div class="p-ico">🛍️</div><span>Microsoft Store</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('notepad'); toggleStart(false)">
+          <div class="p-ico">📧</div><span>Correo</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('settings'); toggleStart(false)">
+          <div class="p-ico">📅</div><span>Calendario</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('explorer'); toggleStart(false)">
+          <div class="p-ico">🖼️</div><span>Fotos</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('browser'); toggleStart(false)">
+          <div class="p-ico">🎵</div><span>Música</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('settings'); toggleStart(false)">
+          <div class="p-ico">🛡️</div><span>Seguridad</span>
+        </div>
+        <div class="pinned-app" onclick="openApp('notepad'); toggleStart(false)">
+          <div class="p-ico">⌨️</div><span>Terminal</span>
+        </div>
+      </div>
+
+      <div class="start-section-title">
+        <span>Recomendado</span>
+        <span class="start-pill">Más ›</span>
+      </div>
+
+      <div class="rec-grid">
+        <div class="rec-item" onclick="openApp('notepad'); toggleStart(false)">
+          <div class="r-ico">📄</div>
+          <div>
+            <div class="r-name">Notas_de_proyecto.txt</div>
+            <div class="r-sub">Hace 12 min</div>
+          </div>
+        </div>
+        <div class="rec-item" onclick="openApp('explorer'); toggleStart(false)">
+          <div class="r-ico">📁</div>
+          <div>
+            <div class="r-name">Documentos</div>
+            <div class="r-sub">Hoy, 16:40</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="start-footer">
+      <div class="user-chip">
+        <div class="avatar">U</div>
+        <span>Usuario</span>
+      </div>
+      <button class="power-btn" title="Apagar" onclick="alert('Simulador de Windows 11: sesión finalizada.')">⏻</button>
+    </div>
+  </div>
+
+  <!-- Barra de tareas -->
+  <div id="taskbar">
+    <div class="tb-center">
+      <button class="tb-btn" id="btn-start" title="Inicio" onclick="toggleStart()">
+        <div class="win-logo"><i></i><i></i><i></i><i></i></div>
+      </button>
+      <button class="tb-btn" title="Buscar" onclick="toggleStart(true)">🔍</button>
+      <button class="tb-btn" id="tb-explorer" title="Explorador de archivos" onclick="openApp('explorer')">📁</button>
+      <button class="tb-btn" id="tb-browser" title="Microsoft Edge" onclick="openApp('browser')">🌐</button>
+      <button class="tb-btn" id="tb-notepad" title="Bloc de notas" onclick="openApp('notepad')">📝</button>
+      <button class="tb-btn" id="tb-calc" title="Calculadora" onclick="openApp('calc')">🧮</button>
+      <button class="tb-btn" id="tb-settings" title="Configuración" onclick="openApp('settings')">⚙️</button>
+    </div>
+
+    <div class="tb-tray">
+      <div class="tray-group" title="Configuración rápida">
+        <span>📶</span>
+        <span>🔊</span>
+        <span>🔋</span>
+      </div>
+      <div class="tray-group" title="Idioma">ESP</div>
+      <div class="clock" id="clock">
+        <div id="clock-time">12:00</div>
+        <div id="clock-date">17/12/2026</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú contextual -->
+  <div id="ctx-menu">
+    <div class="ctx-item" onclick="location.reload()">🔄 Actualizar</div>
+    <div class="ctx-item" onclick="openApp('settings')">⚙️ Configuración de pantalla</div>
+    <div class="ctx-item" onclick="openApp('notepad')">📝 Nuevo documento de texto</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" onclick="openApp('explorer')">📁 Abrir en el Explorador</div>
+  </div>
+
+  <script>
+    const desktop = document.getElementById("desktop");
+    const startMenu = document.getElementById("start-menu");
+    const btnStart = document.getElementById("btn-start");
+    const ctxMenu = document.getElementById("ctx-menu");
+    let zCounter = 100;
+    const openWindows = {};
+
+    const appDefs = {
+      explorer: {
+        title: "Explorador de archivos",
+        icon: "📁",
+        w: 680,
+        h: 440,
+        content: `
+          <div class="explorer-toolbar">
+            <button style="padding:3px 8px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;">←</button>
+            <button style="padding:3px 8px;border:1px solid #d1d5db;border-radius:4px;background:#fff;cursor:pointer;">↑</button>
+            <div class="explorer-path">Este equipo › Acceso rápido</div>
+          </div>
+          <div class="explorer-grid">
+            <div class="folder-item" ondblclick="openApp('notepad')"><div class="f-ico">🖥️</div><span>Escritorio</span></div>
+            <div class="folder-item"><div class="f-ico">📥</div><span>Descargas</span></div>
+            <div class="folder-item"><div class="f-ico">📄</div><span>Documentos</span></div>
+            <div class="folder-item"><div class="f-ico">🖼️</div><span>Imágenes</span></div>
+            <div class="folder-item"><div class="f-ico">🎵</div><span>Música</span></div>
+            <div class="folder-item"><div class="f-ico">🎬</div><span>Vídeos</span></div>
+          </div>`
+      },
+      notepad: {
+        title: "Sin título - Bloc de notas",
+        icon: "📝",
+        w: 560,
+        h: 380,
+        content: `<textarea class="notepad-area" placeholder="Escribe tus notas aquí...">¡Bienvenido al simulador de Windows 11 (es-ES)!
+
+Puedes abrir ventanas, moverlas, maximizarlas y usar la barra de tareas o el menú Inicio.</textarea>`
+      },
+      calc: {
+        title: "Calculadora",
+        icon: "🧮",
+        w: 320,
+        h: 420,
+        content: `
+          <div class="calc-wrap">
+            <div class="calc-display" id="calc-disp">0</div>
+            <div class="calc-grid">
+              <button class="calc-btn op" onclick="calcKey('C')">C</button>
+              <button class="calc-btn op" onclick="calcKey('CE')">CE</button>
+              <button class="calc-btn op" onclick="calcKey('/')">÷</button>
+              <button class="calc-btn op" onclick="calcKey('*')">×</button>
+              <button class="calc-btn" onclick="calcKey('7')">7</button>
+              <button class="calc-btn" onclick="calcKey('8')">8</button>
+              <button class="calc-btn" onclick="calcKey('9')">9</button>
+              <button class="calc-btn op" onclick="calcKey('-')">−</button>
+              <button class="calc-btn" onclick="calcKey('4')">4</button>
+              <button class="calc-btn" onclick="calcKey('5')">5</button>
+              <button class="calc-btn" onclick="calcKey('6')">6</button>
+              <button class="calc-btn op" onclick="calcKey('+')">+</button>
+              <button class="calc-btn" onclick="calcKey('1')">1</button>
+              <button class="calc-btn" onclick="calcKey('2')">2</button>
+              <button class="calc-btn" onclick="calcKey('3')">3</button>
+              <button class="calc-btn eq" style="grid-row: span 2;" onclick="calcKey('=')">=</button>
+              <button class="calc-btn" style="grid-column: span 2;" onclick="calcKey('0')">0</button>
+              <button class="calc-btn" onclick="calcKey('.')">.</button>
+            </div>
+          </div>`
+      },
+      settings: {
+        title: "Configuración",
+        icon: "⚙️",
+        w: 680,
+        h: 440,
+        content: `
+          <div class="settings-wrap">
+            <div class="settings-nav">
+              <div class="settings-nav-item active">💻 Sistema</div>
+              <div class="settings-nav-item">🔵 Bluetooth</div>
+              <div class="settings-nav-item">📶 Red e Internet</div>
+              <div class="settings-nav-item">🎨 Personalización</div>
+              <div class="settings-nav-item">🔄 Windows Update</div>
+            </div>
+            <div class="settings-content">
+              <h2 style="font-weight:600;margin-bottom:4px;">Sistema</h2>
+              <p style="color:#666;font-size:12px;">Información básica del simulador</p>
+              <div class="settings-card">
+                <div><strong>Pantalla</strong><div style="font-size:12px;color:#666;">Resolución y escala</div></div>
+                <span>›</span>
+              </div>
+              <div class="settings-card">
+                <div><strong>Sonido</strong><div style="font-size:12px;color:#666;">Niveles de volumen y dispositivos</div></div>
+                <span>›</span>
+              </div>
+              <div class="settings-card">
+                <div><strong>Idioma</strong><div style="font-size:12px;color:#666;">Español (España) - es-ES</div></div>
+                <span>Activo</span>
+              </div>
+            </div>
+          </div>`
+      },
+      browser: {
+        title: "Microsoft Edge",
+        icon: "🌐",
+        w: 720,
+        h: 460,
+        content: `
+          <div class="explorer-toolbar">
+            <div class="explorer-path">https://www.bing.com</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:calc(100% - 45px);background:linear-gradient(135deg,#e0f2fe,#f8fafc);padding:20px;text-align:center;">
+            <h1 style="font-size:28px;color:#0067c0;margin-bottom:10px;">Microsoft Edge</h1>
+            <p style="color:#555;margin-bottom:18px;">Nueva pestaña — Navegador simulado en Windows 11</p>
+            <input type="text" placeholder="Buscar en la web" style="width:70%;max-width:420px;padding:10px 16px;border-radius:999px;border:1px solid #cbd5e1;font-size:14px;outline:none;" />
+          </div>`
+      }
+    };
+
+    function openApp(id) {
+      if (openWindows[id]) {
+        const win = openWindows[id];
+        win.style.display = "flex";
+        focusWindow(id);
+        return;
+      }
+
+      const def = appDefs[id];
+      if (!def) return;
+
+      const win = document.createElement("div");
+      win.className = "window";
+      win.id = `win-${id}`;
+      win.style.width = `${def.w}px`;
+      win.style.height = `${def.h}px`;
+      const offset = Object.keys(openWindows).length * 28;
+      win.style.left = `${80 + offset}px`;
+      win.style.top = `${50 + offset}px`;
+      win.style.zIndex = ++zCounter;
+
+      win.innerHTML = `
+        <div class="titlebar" onmousedown="startDrag(event, '${id}')">
+          <div class="titlebar-left"><span>${def.icon}</span><span>${def.title}</span></div>
+          <div class="win-controls">
+            <button class="win-btn" title="Minimizar" onclick="minWindow('${id}')">─</button>
+            <button class="win-btn" title="Maximizar" onclick="maxWindow('${id}')">▢</button>
+            <button class="win-btn close" title="Cerrar" onclick="closeWindow('${id}')">✕</button>
+          </div>
+        </div>
+        <div class="win-body">${def.content}</div>
+      `;
+
+      win.addEventListener("mousedown", () => focusWindow(id));
+      desktop.appendChild(win);
+      openWindows[id] = win;
+
+      const tb = document.getElementById(`tb-${id}`);
+      if (tb) tb.classList.add("running", "active");
+      focusWindow(id);
+    }
+
+    function focusWindow(id) {
+      Object.entries(openWindows).forEach(([k, el]) => {
+        const tb = document.getElementById(`tb-${k}`);
+        if (tb) tb.classList.toggle("active", k === id && el.style.display !== "none");
+      });
+      if (openWindows[id]) {
+        openWindows[id].style.zIndex = ++zCounter;
+      }
+    }
+
+    function minWindow(id) {
+      if (openWindows[id]) openWindows[id].style.display = "none";
+      const tb = document.getElementById(`tb-${id}`);
+      if (tb) tb.classList.remove("active");
+    }
+
+    function maxWindow(id) {
+      if (openWindows[id]) openWindows[id].classList.toggle("maximized");
+    }
+
+    function closeWindow(id) {
+      if (openWindows[id]) {
+        openWindows[id].remove();
+        delete openWindows[id];
+      }
+      const tb = document.getElementById(`tb-${id}`);
+      if (tb) tb.classList.remove("running", "active");
+    }
+
+    function startDrag(e, id) {
+      if (e.target.closest(".win-controls")) return;
+      const win = openWindows[id];
+      if (!win || win.classList.contains("maximized")) return;
+      focusWindow(id);
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = win.offsetLeft;
+      const origY = win.offsetTop;
+
+      function onMove(ev) {
+        win.style.left = `${origX + (ev.clientX - startX)}px`;
+        win.style.top = `${Math.max(0, origY + (ev.clientY - startY))}px`;
+      }
+      function onUp() {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      }
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    }
+
+    function toggleStart(force) {
+      const open = typeof force === "boolean" ? force : !startMenu.classList.contains("open");
+      startMenu.classList.toggle("open", open);
+      btnStart.classList.toggle("active", open);
+    }
+
+    // Calculadora
+    let calcExpr = "";
+    function calcKey(k) {
+      const disp = document.getElementById("calc-disp");
+      if (!disp) return;
+      if (k === "C" || k === "CE") {
+        calcExpr = "";
+        disp.textContent = "0";
+      } else if (k === "=") {
+        try {
+          calcExpr = String(Function(`"use strict";return (${calcExpr || 0})`)());
+          disp.textContent = calcExpr;
+        } catch {
+          disp.textContent = "Error";
+          calcExpr = "";
+        }
+      } else {
+        calcExpr += k;
+        disp.textContent = calcExpr;
+      }
+    }
+
+    // Reloj en español
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-time").textContent = now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("clock-date").textContent = now.toLocaleDateString("es-ES");
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    // Clic fuera del menú Inicio y menú contextual
+    desktop.addEventListener("mousedown", (e) => {
+      if (!e.target.closest("#start-menu") && !e.target.closest("#btn-start")) {
+        toggleStart(false);
+      }
+      ctxMenu.style.display = "none";
+      document.querySelectorAll(".desk-icon").forEach(el => el.classList.remove("selected"));
+      const icon = e.target.closest(".desk-icon");
+      if (icon) icon.classList.add("selected");
+    });
+
+    desktop.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      ctxMenu.style.display = "block";
+      ctxMenu.style.left = `${Math.min(e.clientX, window.innerWidth - 220)}px`;
+      ctxMenu.style.top = `${Math.min(e.clientY, window.innerHeight - 160)}px`;
+    });
+  </script>
+</body>
+</html>
