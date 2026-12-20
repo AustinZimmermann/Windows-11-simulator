@@ -2,2596 +2,1079 @@
 <html lang="ja-JP">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Windows 11 シミュレーター (ja-JP)</title>
 <style>
   :root {
-    --accent: #0078d4;
-    --accent-hover: #106ebe;
-    --accent-soft: rgba(0, 120, 212, 0.14);
-    --bg-glass: rgba(243, 246, 250, 0.78);
-    --bg-glass-strong: rgba(248, 250, 253, 0.9);
-    --bg-surface: #ffffff;
-    --bg-surface-2: #f3f3f3;
-    --bg-surface-3: #e8eaed;
-    --bg-taskbar: rgba(243, 246, 250, 0.76);
-    --border-glass: rgba(255, 255, 255, 0.65);
-    --border-subtle: rgba(0, 0, 0, 0.08);
-    --text-primary: #1a1a1a;
-    --text-secondary: #5c5c5c;
-    --text-inverse: #ffffff;
-    --shadow-win: 0 18px 48px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08);
-    --shadow-flyout: 0 12px 36px rgba(0, 0, 0, 0.22), 0 1px 4px rgba(0, 0, 0, 0.08);
-    --radius-win: 10px;
-    --radius-md: 8px;
-    --radius-sm: 6px;
+    --font: "Yu Gothic UI", "Meiryo UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --acrylic: rgba(243, 243, 243, 0.78);
+    --acrylic-strong: rgba(249, 249, 249, 0.88);
+    --border: rgba(0, 0, 0, 0.08);
+    --text: #1b1b1b;
+    --muted: #5c5c5c;
+    --accent: #0067c0;
+    --accent-hover: #005fb8;
+    --win-bg: #ffffff;
+    --win-header: #f3f3f3;
+    --hover: rgba(0, 0, 0, 0.05);
+    --shadow: 0 18px 42px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.08);
     --taskbar-h: 48px;
-    --font-sans: "Segoe UI", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, -apple-system, sans-serif;
-    --font-mono: "Cascadia Code", "Consolas", "MS Gothic", monospace;
-    --brightness: 1;
-    --night-light: 0;
   }
 
-  [data-theme="dark"] {
-    --bg-glass: rgba(32, 32, 38, 0.78);
-    --bg-glass-strong: rgba(36, 36, 42, 0.92);
-    --bg-surface: #1f1f23;
-    --bg-surface-2: #28282e;
-    --bg-surface-3: #33333b;
-    --bg-taskbar: rgba(28, 28, 34, 0.78);
-    --border-glass: rgba(255, 255, 255, 0.1);
-    --border-subtle: rgba(255, 255, 255, 0.1);
-    --text-primary: #f5f5f5;
-    --text-secondary: #b4b4bc;
-    --accent-soft: rgba(96, 175, 255, 0.2);
+  body.dark {
+    --acrylic: rgba(32, 32, 32, 0.78);
+    --acrylic-strong: rgba(36, 36, 36, 0.90);
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #f3f3f3;
+    --muted: #b0b0b0;
+    --win-bg: #202020;
+    --win-header: #2b2b2b;
+    --hover: rgba(255, 255, 255, 0.08);
+    --shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.10);
   }
 
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
+  * { box-sizing: border-box; user-select: none; }
   html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; font-family: var(--font); color: var(--text);
+    background: #0d2b5b;
+  }
+
+  /* Wallpapers */
+  #desktop {
+    position: relative; width: 100%; height: 100%;
+    background:
+      radial-gradient(ellipse 62% 55% at 50% 54%, #6cc6ff 0%, #1d71e8 36%, rgba(16, 62, 165, 0.85) 60%, transparent 78%),
+      radial-gradient(ellipse 46% 36% at 48% 50%, #a8e4ff 0%, transparent 65%),
+      linear-gradient(135deg, #0b2256 0%, #0f3a8c 48%, #0a1b44 100%);
     overflow: hidden;
-    font-family: var(--font-sans);
-    color: var(--text-primary);
-    user-select: none;
-    background: #0d1b3e;
+    transition: background 0.35s ease;
   }
-
-  /* Desktop Wallpapers (Pure CSS — Zero Canvas) */
-  #desktop-root {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-    overflow: hidden;
-    filter: brightness(var(--brightness));
-    transition: filter 0.2s ease;
-  }
-
-  #wallpaper {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    transition: background 0.4s ease;
-    overflow: hidden;
-  }
-
-  #wallpaper[data-wall="bloom"] {
+  #desktop.wp-dark {
     background:
-      radial-gradient(circle at 52% 48%, rgba(162, 212, 255, 0.95) 0%, rgba(59, 130, 246, 0.55) 28%, transparent 56%),
-      radial-gradient(circle at 38% 62%, rgba(28, 78, 216, 0.85) 0%, transparent 45%),
-      radial-gradient(circle at 68% 36%, rgba(147, 197, 253, 0.9) 0%, transparent 42%),
-      linear-gradient(135deg, #c7e0fb 0%, #7bb4f7 38%, #2a63d4 72%, #173a8a 100%);
+      radial-gradient(ellipse 60% 50% at 50% 52%, #1d57a8 0%, #0b2a66 42%, transparent 76%),
+      linear-gradient(145deg, #030916 0%, #091d42 52%, #050a18 100%);
   }
-
-  #wallpaper[data-wall="bloom-dark"] {
+  #desktop.wp-sunset {
     background:
-      radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.55) 0%, rgba(30, 64, 175, 0.5) 30%, transparent 58%),
-      radial-gradient(circle at 32% 65%, rgba(67, 56, 202, 0.65) 0%, transparent 46%),
-      radial-gradient(circle at 70% 35%, rgba(14, 165, 233, 0.45) 0%, transparent 44%),
-      linear-gradient(135deg, #0b1224 0%, #0f1c3d 48%, #091124 100%);
+      radial-gradient(ellipse 58% 52% at 52% 55%, #ffb878 0%, #e06a5c 38%, rgba(112, 46, 114, 0.85) 65%, transparent 82%),
+      linear-gradient(135deg, #24123b 0%, #5b2460 50%, #1c1030 100%);
   }
-
-  #wallpaper[data-wall="sunset"] {
+  #desktop.wp-mint {
     background:
-      radial-gradient(circle at 50% 38%, rgba(254, 215, 170, 0.92) 0%, rgba(251, 146, 60, 0.55) 30%, transparent 58%),
-      radial-gradient(circle at 25% 75%, rgba(190, 24, 93, 0.65) 0%, transparent 50%),
-      radial-gradient(circle at 78% 70%, rgba(126, 34, 206, 0.65) 0%, transparent 48%),
-      linear-gradient(160deg, #ffedd5 0%, #fdba74 28%, #ec4899 66%, #4c1d95 100%);
+      radial-gradient(ellipse 60% 54% at 48% 52%, #8ef5d4 0%, #1ea896 38%, rgba(11, 90, 108, 0.85) 64%, transparent 80%),
+      linear-gradient(135deg, #082d38 0%, #0f5662 50%, #071e26 100%);
   }
-
-  #wallpaper[data-wall="mint"] {
+  #desktop::before {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none;
     background:
-      radial-gradient(circle at 48% 46%, rgba(209, 250, 229, 0.95) 0%, rgba(52, 211, 153, 0.55) 32%, transparent 58%),
-      radial-gradient(circle at 75% 70%, rgba(13, 148, 136, 0.65) 0%, transparent 48%),
-      radial-gradient(circle at 22% 25%, rgba(125, 211, 252, 0.7) 0%, transparent 46%),
-      linear-gradient(140deg, #ecfdf5 0%, #6ee7b7 38%, #0d9488 76%, #115e59 100%);
+      radial-gradient(circle at 46% 52%, rgba(255,255,255,0.18) 0%, transparent 22%),
+      radial-gradient(circle at 56% 48%, rgba(120,210,255,0.22) 0%, transparent 26%);
+    filter: blur(18px);
   }
 
-  /* Pure CSS Bloom Flower Petals */
-  .bloom-petal {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: min(46vw, 520px);
-    height: min(46vw, 520px);
-    border-radius: 58% 42% 62% 38% / 46% 62% 38% 54%;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.48), rgba(59, 130, 246, 0.25), rgba(15, 23, 42, 0.12));
-    box-shadow: inset 0 1px 24px rgba(255, 255, 255, 0.38), 0 12px 48px rgba(0, 0, 0, 0.18);
-    backdrop-filter: blur(2px);
-    pointer-events: none;
-    transform-origin: center;
-    opacity: 0.78;
-    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
-  }
-  .bloom-petal.p1 { transform: translate(-54%, -54%) rotate(-18deg) scale(1.02); }
-  .bloom-petal.p2 { transform: translate(-44%, -48%) rotate(22deg) scale(0.86); }
-  .bloom-petal.p3 { transform: translate(-58%, -44%) rotate(46deg) scale(0.74); }
-  .bloom-petal.p4 { transform: translate(-42%, -56%) rotate(-42deg) scale(0.62); }
-  #wallpaper[data-wall="bloom-dark"] .bloom-petal {
-    background: linear-gradient(135deg, rgba(56, 189, 248, 0.36), rgba(37, 99, 235, 0.28), rgba(15, 23, 42, 0.4));
-    box-shadow: inset 0 1px 24px rgba(125, 211, 252, 0.28), 0 16px 56px rgba(0, 0, 0, 0.42);
-  }
-  #wallpaper[data-wall="sunset"] .bloom-petal {
-    background: linear-gradient(135deg, rgba(255, 247, 237, 0.5), rgba(244, 63, 94, 0.28), rgba(88, 28, 135, 0.22));
-  }
-  #wallpaper[data-wall="mint"] .bloom-petal {
-    background: linear-gradient(135deg, rgba(236, 253, 245, 0.55), rgba(16, 185, 129, 0.28), rgba(15, 118, 110, 0.24));
+  #brightness-overlay {
+    position: fixed; inset: 0; background: #000; opacity: 0;
+    pointer-events: none; z-index: 9998;
   }
 
-  #night-light-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(255, 147, 41, 0.22);
-    mix-blend-mode: multiply;
-    pointer-events: none;
-    z-index: 9998;
-    opacity: var(--night-light);
-    transition: opacity 0.35s ease;
+  /* Desktop Icons */
+  #icons {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start;
+    gap: 6px; padding: 12px; height: calc(100% - var(--taskbar-h));
   }
-
-  /* Desktop Icon Grid */
-  #desktop-area {
-    position: absolute;
-    inset: 0 0 var(--taskbar-h) 0;
-    z-index: 1;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    gap: 6px;
-  }
-
   .desktop-icon {
-    width: 84px;
-    padding: 8px 4px;
-    border-radius: 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    cursor: default;
-    border: 1px solid transparent;
-    transition: background 0.12s ease, border-color 0.12s ease;
+    width: 86px; padding: 8px 4px; border-radius: 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    cursor: default; color: #fff; font-size: 11.5px; text-align: center;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    border: 1px solid transparent; line-height: 1.25;
   }
-  .desktop-icon:hover {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: rgba(255, 255, 255, 0.22);
-  }
-  .desktop-icon.selected {
-    background: rgba(255, 255, 255, 0.26);
-    border-color: rgba(255, 255, 255, 0.45);
-  }
-  .desktop-icon .icon-glyph {
-    width: 40px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
-  }
-  .desktop-icon .icon-label {
-    font-size: 11.5px;
-    line-height: 1.25;
-    text-align: center;
-    color: #fff;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72), 0 0 6px rgba(0, 0, 0, 0.45);
-    word-break: break-word;
-  }
+  .desktop-icon:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.22); }
+  .desktop-icon.selected { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.42); }
+  .desktop-icon svg { width: 34px; height: 34px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35)); }
 
-  /* Marquee Selection */
-  #marquee {
-    position: absolute;
-    border: 1px solid rgba(0, 120, 212, 0.9);
-    background: rgba(0, 120, 212, 0.18);
-    pointer-events: none;
-    z-index: 2;
-    display: none;
+  /* Windows */
+  .window {
+    position: absolute; min-width: 300px; min-height: 220px;
+    background: var(--win-bg); border-radius: 10px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column;
+    overflow: hidden; border: 1px solid var(--border);
   }
-
-  /* Windows Layer */
-  #windows-layer {
-    position: absolute;
-    inset: 0 0 var(--taskbar-h) 0;
-    z-index: 10;
-    pointer-events: none;
+  .window.minimized { display: none; }
+  .window.maximized {
+    left: 0 !important; top: 0 !important;
+    width: 100% !important; height: calc(100% - var(--taskbar-h)) !important;
+    border-radius: 0;
   }
-
-  .win {
-    position: absolute;
-    pointer-events: auto;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-win);
-    box-shadow: var(--shadow-win);
-    overflow: hidden;
-    min-width: 280px;
-    min-height: 200px;
-    animation: winOpen 0.16s cubic-bezier(0.2, 0.9, 0.3, 1);
+  .titlebar {
+    height: 36px; background: var(--win-header);
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 12px; border-bottom: 1px solid var(--border);
+    cursor: default; flex-shrink: 0;
   }
-  .win.minimized {
-    display: none !important;
-  }
-  .win.maximized {
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    border-radius: 0 !important;
-    border: none;
-  }
-  .win.inactive {
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
-  }
-
-  @keyframes winOpen {
-    from { opacity: 0; transform: scale(0.95) translateY(8px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
-  }
-
-  .win-titlebar {
-    height: 36px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 0 0 12px;
-    background: var(--bg-surface-2);
-    border-bottom: 1px solid var(--border-subtle);
-    cursor: move;
-    touch-action: none;
-  }
-  .win-title-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    font-weight: 500;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .win-title-left svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-  }
-  .win-controls {
-    display: flex;
-    height: 100%;
-  }
+  .titlebar-left { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .titlebar-left svg { width: 16px; height: 16px; }
+  .win-controls { display: flex; height: 100%; }
   .win-btn {
-    width: 44px;
-    height: 100%;
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 12px;
-    transition: background 0.12s ease;
+    width: 46px; height: 100%; border: none; background: transparent;
+    color: var(--text); font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
-  .win-btn:hover {
-    background: rgba(128, 128, 128, 0.16);
+  .win-btn:hover { background: var(--hover); }
+  .win-btn.close:hover { background: #c42b1c; color: #fff; }
+  .win-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; user-select: text; }
+
+  /* Notepad */
+  .notepad-menu {
+    display: flex; gap: 10px; padding: 4px 12px; font-size: 12px;
+    background: var(--win-header); border-bottom: 1px solid var(--border);
   }
-  .win-btn.close:hover {
-    background: #c42b1c;
-    color: #fff;
+  .notepad-menu button {
+    background: transparent; border: none; color: var(--text);
+    font-size: 12px; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-family: inherit;
   }
-  .win-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
-    user-select: text;
+  .notepad-menu button:hover { background: var(--hover); }
+  .notepad-area {
+    flex: 1; border: none; outline: none; resize: none;
+    padding: 14px; font-family: "BIZ UDGothic", "Consolas", monospace;
+    font-size: 14px; line-height: 1.6; background: var(--win-bg); color: var(--text);
   }
+  .status-bar {
+    height: 24px; padding: 0 12px; font-size: 11px; color: var(--muted);
+    background: var(--win-header); border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Explorer */
+  .explorer-wrap { flex: 1; display: flex; overflow: hidden; }
+  .explorer-nav {
+    width: 170px; background: var(--win-header); border-right: 1px solid var(--border);
+    padding: 8px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .explorer-nav button {
+    text-align: left; border: none; background: transparent; color: var(--text);
+    padding: 7px 10px; border-radius: 6px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+  }
+  .explorer-nav button:hover, .explorer-nav button.active { background: var(--hover); font-weight: 600; }
+  .explorer-main { flex: 1; display: flex; flex-direction: column; }
+  .explorer-path {
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px;
+  }
+  .explorer-grid {
+    flex: 1; padding: 14px; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px; align-content: start; overflow-y: auto;
+  }
+  .file-item {
+    padding: 10px 6px; border-radius: 6px; display: flex; flex-direction: column;
+    align-items: center; gap: 6px; text-align: center; font-size: 12px; cursor: default;
+  }
+  .file-item:hover { background: var(--hover); }
+  .file-item svg { width: 32px; height: 32px; }
+
+  /* Calculator */
+  .calc-wrap { flex: 1; display: flex; flex-direction: column; padding: 10px; gap: 8px; background: var(--win-header); }
+  .calc-display {
+    text-align: right; padding: 10px 12px; min-height: 68px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .calc-expr { font-size: 12px; color: var(--muted); min-height: 16px; }
+  .calc-val { font-size: 32px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .calc-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .calc-grid button {
+    border: 1px solid var(--border); border-radius: 6px; font-size: 16px;
+    background: var(--win-bg); color: var(--text); cursor: pointer; font-family: inherit;
+  }
+  .calc-grid button:hover { filter: brightness(0.95); }
+  .calc-grid button.eq { background: var(--accent); color: #fff; border: none; }
+  .calc-grid button.eq:hover { background: var(--accent-hover); }
+
+  /* Terminal */
+  .term-wrap {
+    flex: 1; background: #0c0c0c; color: #cccccc;
+    font-family: "BIZ UDGothic", "Consolas", monospace;
+    font-size: 13px; padding: 10px 12px; overflow-y: auto; line-height: 1.5;
+  }
+  .term-input-row { display: flex; gap: 6px; }
+  .term-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #fff; font-family: inherit; font-size: inherit;
+  }
+
+  /* Settings */
+  .settings-wrap { flex: 1; display: flex; overflow: hidden; }
+  .settings-side {
+    width: 170px; background: var(--win-header); border-right: 1px solid var(--border);
+    padding: 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .settings-side button {
+    text-align: left; border: none; background: transparent; color: var(--text);
+    padding: 8px 10px; border-radius: 6px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+  }
+  .settings-side button.active, .settings-side button:hover { background: var(--hover); font-weight: 600; }
+  .settings-content { flex: 1; padding: 18px 22px; overflow-y: auto; }
+  .settings-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;
+    margin-bottom: 10px; background: var(--win-header);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .wp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .wp-swatch { height: 52px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+  .wp-swatch.active { border-color: var(--accent); }
+
+  /* Edge */
+  .edge-bar {
+    display: flex; gap: 6px; padding: 6px 10px; background: var(--win-header);
+    border-bottom: 1px solid var(--border); align-items: center;
+  }
+  .edge-url {
+    flex: 1; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border);
+    background: var(--win-bg); color: var(--text); font-size: 12.5px; outline: none;
+  }
+  .edge-body { flex: 1; padding: 24px; overflow-y: auto; text-align: center; }
+  .edge-cards { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .edge-card {
+    padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--win-header); font-size: 13px; cursor: pointer;
+  }
+  .edge-card:hover { background: var(--hover); }
 
   /* Taskbar */
   #taskbar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: var(--taskbar-h);
-    z-index: 5000;
-    background: var(--bg-taskbar);
-    backdrop-filter: blur(26px) saturate(160%);
-    -webkit-backdrop-filter: blur(26px) saturate(160%);
-    border-top: 1px solid var(--border-glass);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 10px;
+    position: fixed; left: 0; right: 0; bottom: 0; height: var(--taskbar-h);
+    background: var(--acrylic); backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; z-index: 5000;
   }
-
-  .taskbar-left {
-    width: 140px;
-    display: flex;
-    align-items: center;
+  .tb-center {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px;
   }
-  .taskbar-center {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 100%;
-  }
-  .taskbar-right {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 2px;
-    min-width: 140px;
-    height: 100%;
-  }
-
   .tb-btn {
-    position: relative;
-    width: 40px;
-    height: 38px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: var(--text-primary);
-    transition: background 0.12s ease, transform 0.08s ease;
+    position: relative; width: 40px; height: 40px; border: none; border-radius: 6px;
+    background: transparent; cursor: pointer; color: var(--text);
+    display: flex; align-items: center; justify-content: center;
   }
-  .tb-btn:hover {
-    background: rgba(255, 255, 255, 0.5);
+  .tb-btn:hover { background: var(--hover); }
+  .tb-btn.running::after {
+    content: ""; position: absolute; bottom: 3px; width: 6px; height: 3px;
+    border-radius: 2px; background: var(--muted); transition: width 0.15s, background 0.15s;
   }
-  [data-theme="dark"] .tb-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
+  .tb-btn.focused::after { width: 16px; background: var(--accent); }
+  .tb-btn svg { width: 22px; height: 22px; }
+  .tb-search {
+    height: 32px; padding: 0 14px 0 10px; border-radius: 99px;
+    border: 1px solid var(--border); background: var(--win-bg);
+    color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 8px;
+    cursor: pointer; margin: 0 4px;
   }
-  .tb-btn:active {
-    transform: scale(0.92);
+  .tb-tray { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .ime-btn {
+    padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    font-weight: 600; min-width: 28px; text-align: center;
   }
-  .tb-btn.active {
-    background: rgba(255, 255, 255, 0.55);
-  }
-  [data-theme="dark"] .tb-btn.active {
-    background: rgba(255, 255, 255, 0.14);
-  }
-  .tb-btn svg {
-    width: 22px;
-    height: 22px;
-  }
-  .tb-btn.open::after {
-    content: "";
-    position: absolute;
-    bottom: 2px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 6px;
-    height: 3px;
-    border-radius: 3px;
-    background: var(--text-secondary);
-    transition: width 0.15s ease, background 0.15s ease;
-  }
-  .tb-btn.focused::after {
-    width: 16px;
-    background: var(--accent);
-  }
-
+  .ime-btn:hover { background: var(--hover); }
   .tray-pill {
-    height: 36px;
-    padding: 0 8px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    font-size: 12px;
-    font-family: var(--font-sans);
-    transition: background 0.12s ease;
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+    border-radius: 6px; cursor: pointer; font-size: 12px;
   }
-  .tray-pill:hover {
-    background: rgba(255, 255, 255, 0.48);
+  .tray-pill:hover { background: var(--hover); }
+  .clock-btn {
+    text-align: right; line-height: 1.25; padding: 4px 8px;
+    border-radius: 6px; cursor: pointer; font-size: 11.5px;
   }
-  [data-theme="dark"] .tray-pill:hover {
-    background: rgba(255, 255, 255, 0.12);
-  }
-  .tray-clock {
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    line-height: 1.18;
-    gap: 0;
-    padding: 0 8px;
-    font-size: 11.5px;
-    font-variant-numeric: tabular-nums;
-  }
-  .ime-badge {
-    font-weight: 600;
-    font-size: 12px;
-    min-width: 26px;
-    justify-content: center;
-  }
-  .weather-chip {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    line-height: 1.15;
-    padding: 4px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-  }
-  .weather-chip:hover {
-    background: rgba(255, 255, 255, 0.45);
-  }
-
-  /* Flyouts: Start Menu, Quick Settings, Calendar */
-  .flyout {
-    position: fixed;
-    z-index: 4500;
-    background: var(--bg-glass-strong);
-    backdrop-filter: blur(32px) saturate(160%);
-    -webkit-backdrop-filter: blur(32px) saturate(160%);
-    border: 1px solid var(--border-glass);
-    border-radius: 12px;
-    box-shadow: var(--shadow-flyout);
-    color: var(--text-primary);
-    display: none;
-    animation: flyUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .flyout.open {
-    display: flex;
-    flex-direction: column;
-  }
-  @keyframes flyUp {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  .clock-btn:hover { background: var(--hover); }
 
   /* Start Menu */
   #start-menu {
-    bottom: calc(var(--taskbar-h) + 12px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(600px, calc(100vw - 24px));
-    max-height: calc(100vh - var(--taskbar-h) - 28px);
-    overflow: hidden;
+    position: fixed; bottom: calc(var(--taskbar-h) + 12px); left: 50%;
+    transform: translateX(-50%) translateY(16px); width: 540px; max-width: 94vw;
+    background: var(--acrylic-strong); backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    border-radius: 10px; border: 1px solid var(--border);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.30);
+    opacity: 0; pointer-events: none; transition: all 0.16s ease;
+    z-index: 6000; overflow: hidden;
   }
-  @keyframes startPop {
-    from { opacity: 0; transform: translateX(-50%) translateY(18px); }
-    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #start-menu.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  .start-inner { padding: 20px 24px 14px; }
+  .start-search {
+    width: 100%; padding: 8px 14px; border-radius: 99px;
+    border: 1px solid var(--border); border-bottom: 2px solid var(--accent);
+    background: var(--win-bg); color: var(--text); font-size: 13px; outline: none; font-family: inherit;
   }
-  #start-menu.open {
-    animation: startPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  .start-section-title {
+    font-size: 12.5px; font-weight: 600; margin: 16px 0 10px;
+    display: flex; justify-content: space-between;
   }
-  .start-inner {
-    padding: 24px 28px 18px;
-    overflow-y: auto;
-    flex: 1;
+  .pinned-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .pinned-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 4px; border-radius: 6px; cursor: pointer; font-size: 11px; text-align: center;
   }
-  .start-search-wrap {
-    position: relative;
-    margin-bottom: 20px;
+  .pinned-item:hover { background: var(--hover); }
+  .pinned-item svg { width: 28px; height: 28px; }
+  .rec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .rec-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px;
+    border-radius: 6px; cursor: pointer; font-size: 12px;
   }
-  .start-search-wrap svg {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 16px;
-    height: 16px;
-    color: var(--text-secondary);
-  }
-  #start-search {
-    width: 100%;
-    height: 36px;
-    border-radius: 18px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    padding: 0 14px 0 40px;
-    font-size: 13px;
-    font-family: var(--font-sans);
-    outline: none;
-  }
-  #start-search:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-  .start-section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13px;
-    font-weight: 600;
-    margin: 0 4px 12px;
-  }
-  .start-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-    margin-bottom: 20px;
-  }
-  .start-app {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 4px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 11.5px;
-    font-family: var(--font-sans);
-    transition: background 0.12s ease;
-  }
-  .start-app:hover {
-    background: rgba(128, 128, 128, 0.14);
-  }
-  .start-app svg {
-    width: 28px;
-    height: 28px;
-  }
-  .start-rec-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-  .start-rec-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    text-align: left;
-    cursor: pointer;
-    font-family: var(--font-sans);
-  }
-  .start-rec-item:hover {
-    background: rgba(128, 128, 128, 0.14);
-  }
-  .start-rec-meta {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .start-rec-name {
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .start-rec-sub {
-    font-size: 11px;
-    color: var(--text-secondary);
-  }
+  .rec-item:hover { background: var(--hover); }
+  .rec-item small { color: var(--muted); display: block; font-size: 11px; }
   .start-footer {
-    height: 54px;
-    padding: 0 28px;
-    background: rgba(0, 0, 0, 0.04);
-    border-top: 1px solid var(--border-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  [data-theme="dark"] .start-footer {
-    background: rgba(255, 255, 255, 0.04);
-  }
-  .user-chip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 24px; background: rgba(0, 0, 0, 0.04); border-top: 1px solid var(--border);
     font-size: 12.5px;
-    font-weight: 500;
   }
-  .user-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), #38bdf8);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 600;
+  .power-btn {
+    border: none; background: transparent; color: var(--text);
+    padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 14px;
   }
-  .power-wrap {
-    position: relative;
-  }
-  .power-menu {
-    position: absolute;
-    bottom: 40px;
-    right: 0;
-    width: 150px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    box-shadow: var(--shadow-flyout);
-    padding: 4px;
-    display: none;
-    flex-direction: column;
-  }
-  .power-menu.open { display: flex; }
-  .power-opt {
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    text-align: left;
-    padding: 8px 10px;
-    border-radius: 5px;
-    font-size: 12.5px;
-    cursor: pointer;
-    font-family: var(--font-sans);
-  }
-  .power-opt:hover { background: var(--accent-soft); }
+  .power-btn:hover { background: var(--hover); }
 
-  /* Quick Settings */
-  #quick-settings {
-    right: 12px;
-    bottom: calc(var(--taskbar-h) + 12px);
-    width: 340px;
-    max-width: calc(100vw - 24px);
-    padding: 16px;
-    gap: 14px;
+  /* Flyouts */
+  .flyout {
+    position: fixed; bottom: calc(var(--taskbar-h) + 12px); right: 12px;
+    width: 340px; max-width: 92vw;
+    background: var(--acrylic-strong); backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    border-radius: 10px; border: 1px solid var(--border);
+    box-shadow: 0 20px 48px rgba(0,0,0,0.30);
+    padding: 16px; opacity: 0; pointer-events: none;
+    transform: translateY(14px); transition: all 0.16s ease; z-index: 6000;
   }
-  .qs-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-  }
+  .flyout.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .qs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .qs-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    border: 1px solid var(--border); border-radius: 6px; padding: 10px 4px;
+    background: var(--win-bg); color: var(--text); cursor: pointer;
+    font-size: 11.5px; text-align: center; font-family: inherit;
   }
-  .qs-toggle {
-    width: 100%;
-    height: 44px;
-    border-radius: 6px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 16px;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  .qs-toggle.on {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-  }
-  .qs-label {
-    font-size: 11px;
-    color: var(--text-primary);
-  }
-  .qs-slider-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-  }
-  .qs-slider-row input[type="range"] {
-    flex: 1;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-  .qs-footer {
-    border-top: 1px solid var(--border-subtle);
-    padding-top: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11.5px;
-    color: var(--text-secondary);
-  }
-
-  /* Calendar & Notification Flyout */
-  #calendar-panel {
-    right: 12px;
-    bottom: calc(var(--taskbar-h) + 12px);
-    width: 316px;
-    max-width: calc(100vw - 24px);
-    padding: 16px;
-    gap: 12px;
-  }
-  .cal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-weight: 600;
-    font-size: 13.5px;
-  }
-  .cal-nav {
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
-    width: 28px;
-    height: 28px;
-    border-radius: 5px;
-  }
-  .cal-nav:hover { background: rgba(128, 128, 128, 0.16); }
-  .cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 2px;
-    text-align: center;
-    font-size: 12px;
-  }
-  .cal-dow {
-    font-size: 11px;
-    color: var(--text-secondary);
-    padding: 4px 0;
-  }
-  .cal-day {
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    cursor: pointer;
-  }
-  .cal-day:hover { background: rgba(128, 128, 128, 0.14); }
-  .cal-day.muted { color: var(--text-secondary); opacity: 0.45; }
-  .cal-day.today {
-    background: var(--accent);
-    color: #fff;
-    font-weight: 600;
-  }
-  .notif-box {
-    border-top: 1px solid var(--border-subtle);
-    padding-top: 10px;
-    font-size: 12px;
-  }
-  .notif-item {
-    background: var(--bg-surface-2);
-    border-radius: 6px;
-    padding: 8px 10px;
-    margin-top: 6px;
-  }
+  .qs-tile.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .qs-slider { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+  .qs-slider input { flex: 1; accent-color: var(--accent); }
+  .cal-head { display: flex; justify-content: space-between; font-weight: 600; font-size: 13.5px; margin-bottom: 10px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 12px; }
+  .cal-day { padding: 6px 0; border-radius: 50%; }
+  .cal-day.muted { color: var(--muted); opacity: 0.5; }
+  .cal-day.today { background: var(--accent); color: #fff; font-weight: 600; }
 
   /* Context Menu */
-  #context-menu {
-    position: fixed;
-    z-index: 6000;
-    min-width: 196px;
-    background: var(--bg-glass-strong);
-    backdrop-filter: blur(24px);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    box-shadow: var(--shadow-flyout);
-    padding: 4px;
-    display: none;
-    flex-direction: column;
+  #ctx-menu {
+    position: fixed; width: 210px; background: var(--acrylic-strong);
+    backdrop-filter: blur(22px); border-radius: 8px; border: 1px solid var(--border);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.25); padding: 4px;
+    display: none; z-index: 7000; font-size: 12.5px;
   }
-  #context-menu.open { display: flex; }
-  .ctx-item {
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    text-align: left;
-    padding: 7px 12px;
-    border-radius: 5px;
-    font-size: 12.5px;
-    cursor: pointer;
-    font-family: var(--font-sans);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  #ctx-menu button {
+    width: 100%; text-align: left; border: none; background: transparent;
+    color: var(--text); padding: 7px 10px; border-radius: 5px; cursor: pointer; font-family: inherit;
   }
-  .ctx-item:hover { background: var(--accent-soft); }
-  .ctx-sep {
-    height: 1px;
-    background: var(--border-subtle);
-    margin: 4px 6px;
-  }
+  #ctx-menu button:hover { background: var(--hover); }
 
   /* Lock Screen */
   #lock-screen {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
+    position: fixed; inset: 0; z-index: 9000;
     background:
-      radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.5), transparent 55%),
-      linear-gradient(155deg, #0f172a 0%, #1e3a8a 55%, #0c1836 100%);
-    cursor: pointer;
-    text-align: center;
+      radial-gradient(ellipse 62% 55% at 50% 54%, #6cc6ff 0%, #1d71e8 36%, rgba(16, 62, 165, 0.85) 60%, transparent 78%),
+      linear-gradient(135deg, #0b2256 0%, #0f3a8c 48%, #0a1b44 100%);
+    color: #fff; display: none; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; cursor: pointer;
   }
   #lock-screen.open { display: flex; }
-  .lock-time {
-    font-size: clamp(56px, 10vw, 96px);
-    font-weight: 600;
-    letter-spacing: -2px;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .lock-date {
-    font-size: clamp(18px, 2.6vw, 24px);
-    margin-top: 10px;
-    opacity: 0.92;
-  }
-  .lock-hint {
-    position: absolute;
-    bottom: 42px;
-    font-size: 13px;
-    opacity: 0.78;
-    animation: pulse 2s infinite;
-  }
-  @keyframes pulse {
-    0%, 100% { opacity: 0.45; }
-    50% { opacity: 0.92; }
-  }
-
-  /* App: File Explorer */
-  .exp-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 10px;
-    background: var(--bg-surface-2);
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .exp-path {
-    flex: 1;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: 5px;
-    padding: 4px 10px;
-    font-size: 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .exp-btn {
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-primary);
-    border-radius: 5px;
-    padding: 4px 8px;
-    font-size: 12px;
-    cursor: pointer;
-    font-family: var(--font-sans);
-  }
-  .exp-btn:hover { background: rgba(128, 128, 128, 0.14); }
-  .exp-main {
-    flex: 1;
-    display: flex;
-    overflow: hidden;
-  }
-  .exp-sidebar {
-    width: 150px;
-    flex-shrink: 0;
-    border-right: 1px solid var(--border-subtle);
-    padding: 8px 6px;
-    overflow-y: auto;
-    background: var(--bg-surface-2);
-  }
-  .exp-nav-item {
-    width: 100%;
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    text-align: left;
-    padding: 7px 10px;
-    border-radius: 5px;
-    font-size: 12px;
-    cursor: pointer;
-    font-family: var(--font-sans);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .exp-nav-item:hover { background: rgba(128, 128, 128, 0.14); }
-  .exp-nav-item.active { background: var(--accent-soft); font-weight: 600; }
-  .exp-files {
-    flex: 1;
-    padding: 12px;
-    overflow-y: auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
-    gap: 8px;
-    align-content: start;
-  }
-  .exp-files.list-view {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-  .exp-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 6px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 11.5px;
-    text-align: center;
-  }
-  .exp-files.list-view .exp-item {
-    flex-direction: row;
-    text-align: left;
-    padding: 6px 10px;
-    justify-content: flex-start;
-  }
-  .exp-item:hover { background: var(--accent-soft); }
-  .exp-status {
-    height: 24px;
-    padding: 0 12px;
-    border-top: 1px solid var(--border-subtle);
-    font-size: 11px;
-    color: var(--text-secondary);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--bg-surface-2);
-  }
-
-  /* App: Notepad */
-  .np-menubar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 10px;
-    background: var(--bg-surface-2);
-    border-bottom: 1px solid var(--border-subtle);
-    font-size: 12px;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .np-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .np-textarea {
-    flex: 1;
-    width: 100%;
-    border: none;
-    outline: none;
-    resize: none;
-    padding: 14px 16px;
-    font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.6;
-    background: var(--bg-surface);
-    color: var(--text-primary);
-  }
-  .np-status {
-    height: 24px;
-    padding: 0 12px;
-    border-top: 1px solid var(--border-subtle);
-    background: var(--bg-surface-2);
-    font-size: 11px;
-    color: var(--text-secondary);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  /* App: Calculator */
-  .calc-wrap {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding: 10px;
-    background: var(--bg-surface-2);
-    gap: 8px;
-  }
-  .calc-display {
-    text-align: right;
-    padding: 12px 10px 6px;
-    min-height: 78px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-  }
-  .calc-expr {
-    font-size: 12.5px;
-    color: var(--text-secondary);
-    min-height: 18px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .calc-val {
-    font-size: 36px;
-    font-weight: 600;
-    line-height: 1.15;
-    font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .calc-keys {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-  }
-  .calc-key {
-    border: 1px solid var(--border-subtle);
-    border-radius: 5px;
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    font-size: 16px;
-    font-family: var(--font-sans);
-    cursor: pointer;
-    transition: background 0.1s ease;
-    min-height: 44px;
-  }
-  .calc-key:hover { background: var(--bg-surface-3); }
-  .calc-key.op { background: rgba(128, 128, 128, 0.08); font-size: 15px; }
-  .calc-key.eq {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-  }
-  .calc-key.eq:hover { background: var(--accent-hover); }
-
-  /* App: Terminal */
-  .term-wrap {
-    flex: 1;
-    background: #0c0c0c;
-    color: #e5e5e5;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    line-height: 1.5;
-    padding: 12px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    cursor: text;
-  }
-  .term-line { white-space: pre-wrap; word-break: break-word; }
-  .term-line.cmd { color: #38bdf8; }
-  .term-line.err { color: #f87171; }
-  .term-input-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 2px;
-  }
-  .term-prompt { color: #4ade80; white-space: nowrap; }
-  .term-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: #f8fafc;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-  }
-
-  /* App: Settings */
-  .set-wrap {
-    flex: 1;
-    display: flex;
-    overflow: hidden;
-  }
-  .set-sidebar {
-    width: 175px;
-    flex-shrink: 0;
-    background: var(--bg-surface-2);
-    border-right: 1px solid var(--border-subtle);
-    padding: 12px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .set-tab {
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-    text-align: left;
-    padding: 9px 12px;
-    border-radius: 6px;
-    font-size: 12.5px;
-    cursor: pointer;
-    font-family: var(--font-sans);
-  }
-  .set-tab:hover { background: rgba(128, 128, 128, 0.14); }
-  .set-tab.active {
-    background: var(--accent-soft);
-    font-weight: 600;
-  }
-  .set-content {
-    flex: 1;
-    padding: 20px 24px;
-    overflow-y: auto;
-  }
-  .set-card {
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    padding: 14px 16px;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .wall-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-top: 10px;
-  }
-  .wall-swatch {
-    height: 76px;
-    border-radius: 8px;
-    border: 2px solid transparent;
-    cursor: pointer;
-    display: flex;
-    align-items: flex-end;
-    padding: 6px 8px;
-    color: #fff;
-    font-size: 11.5px;
-    font-weight: 600;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
-  }
-  .wall-swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-  .accent-row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .accent-dot {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-  }
-  .accent-dot.active { border-color: var(--text-primary); }
-  .pill-btn {
-    padding: 6px 14px;
-    border-radius: 6px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    font-size: 12px;
-    cursor: pointer;
-    font-family: var(--font-sans);
-  }
-  .pill-btn.primary {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-  }
-
-  /* App: Edge Browser */
-  .edge-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 10px;
-    background: var(--bg-surface-2);
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .edge-url {
-    flex: 1;
-    height: 30px;
-    border-radius: 15px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    padding: 0 12px;
-    font-size: 12.5px;
-    outline: none;
-  }
-  .edge-url:focus { border-color: var(--accent); }
-  .edge-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 24px;
-    background: var(--bg-surface);
-  }
-  .edge-hero {
-    text-align: center;
-    max-width: 560px;
-    margin: 12px auto 24px;
-  }
-  .edge-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 12px;
-    max-width: 720px;
-    margin: 0 auto;
-  }
-  .edge-card {
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-    padding: 14px;
-    cursor: pointer;
-    transition: transform 0.12s ease, border-color 0.12s ease;
-  }
-  .edge-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--accent);
-  }
-
-  /* Toast */
-  #toast {
-    position: fixed;
-    right: 16px;
-    bottom: calc(var(--taskbar-h) + 14px);
-    background: var(--bg-glass-strong);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-flyout);
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 12.5px;
-    z-index: 7000;
-    opacity: 0;
-    transform: translateY(10px);
-    pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-  }
-  #toast.show { opacity: 1; transform: translateY(0); }
-
-  /* Responsive */
-  @media (max-width: 640px) {
-    .taskbar-left { display: none; }
-    .start-grid { grid-template-columns: repeat(4, 1fr); }
-    .start-rec-grid { grid-template-columns: 1fr; }
-    .exp-sidebar { width: 110px; }
-    .set-sidebar { width: 120px; }
-  }
+  #lock-time { font-size: 76px; font-weight: 600; letter-spacing: -2px; line-height: 1; }
+  #lock-date { font-size: 20px; margin-top: 10px; opacity: 0.92; }
+  #lock-hint { margin-top: 48px; font-size: 13px; opacity: 0.82; }
 </style>
 </head>
-<body data-theme="light">
-<div id="desktop-root">
-  <!-- Pure CSS Bloom Wallpaper -->
-  <div id="wallpaper" data-wall="bloom">
-    <div class="bloom-petal p1"></div>
-    <div class="bloom-petal p2"></div>
-    <div class="bloom-petal p3"></div>
-    <div class="bloom-petal p4"></div>
-  </div>
+<body>
 
-  <!-- Desktop Icons -->
-  <main id="desktop-area" aria-label="デスクトップ"></main>
-  <div id="marquee"></div>
+<div id="brightness-overlay"></div>
 
-  <!-- App Windows Layer -->
-  <div id="windows-layer"></div>
-
-  <!-- Start Menu -->
-  <section id="start-menu" class="flyout" aria-label="スタート メニュー">
-    <div class="start-inner">
-      <div class="start-search-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="start-search" type="text" placeholder="アプリ、設定、ドキュメントを検索" autocomplete="off" />
-      </div>
-      <div class="start-section-header">
-        <span>ピン留め済み</span>
-        <span style="font-size:11.5px;color:var(--text-secondary);font-weight:400;">ja-JP</span>
-      </div>
-      <div class="start-grid" id="start-pinned"></div>
-      <div class="start-section-header">
-        <span>おすすめ</span>
-      </div>
-      <div class="start-rec-grid" id="start-recommended"></div>
-    </div>
-    <div class="start-footer">
-      <div class="user-chip">
-        <div class="user-avatar">U</div>
-        <span>ユーザー</span>
-      </div>
-      <div class="power-wrap">
-        <button class="tb-btn" id="btn-power" title="電源" aria-label="電源">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9"/><path d="M6.34 6.34a8 8 0 1 0 11.32 0"/></svg>
-        </button>
-        <div class="power-menu" id="power-menu">
-          <button class="power-opt" data-power="lock">スリープ / ロック</button>
-          <button class="power-opt" data-power="restart">再起動</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Quick Settings -->
-  <section id="quick-settings" class="flyout" aria-label="クイック設定">
-    <div class="qs-grid">
-      <div class="qs-tile">
-        <button class="qs-toggle on" data-qs="wifi" title="Wi-Fi">Wi-Fi</button>
-        <span class="qs-label">Wi-Fi</span>
-      </div>
-      <div class="qs-tile">
-        <button class="qs-toggle on" data-qs="bt" title="Bluetooth">BT</button>
-        <span class="qs-label">Bluetooth</span>
-      </div>
-      <div class="qs-tile">
-        <button class="qs-toggle" data-qs="airplane" title="機内モード">✈</button>
-        <span class="qs-label">機内モード</span>
-      </div>
-      <div class="qs-tile">
-        <button class="qs-toggle" data-qs="night" title="夜間モード">🌙</button>
-        <span class="qs-label">夜間モード</span>
-      </div>
-      <div class="qs-tile">
-        <button class="qs-toggle" data-qs="dark" title="ダークモード">◑</button>
-        <span class="qs-label">ダークモード</span>
-      </div>
-      <div class="qs-tile">
-        <button class="qs-toggle" data-qs="saver" title="バッテリー節約">⚡</button>
-        <span class="qs-label">節約モード</span>
-      </div>
-    </div>
-    <div class="qs-slider-row">
-      <span title="明るさ">☀</span>
-      <input id="qs-brightness" type="range" min="45" max="115" value="100" />
-      <span id="qs-brightness-val" style="min-width:34px;text-align:right;font-size:11.5px;">100%</span>
-    </div>
-    <div class="qs-slider-row">
-      <span title="音量">🔊</span>
-      <input id="qs-volume" type="range" min="0" max="100" value="72" />
-      <span id="qs-volume-val" style="min-width:34px;text-align:right;font-size:11.5px;">72%</span>
-    </div>
-    <div class="qs-footer">
-      <span>バッテリー 96%（電源に接続）</span>
-      <button class="pill-btn" id="qs-open-settings" style="padding:3px 10px;">設定</button>
-    </div>
-  </section>
-
-  <!-- Calendar & Notification Center -->
-  <section id="calendar-panel" class="flyout" aria-label="カレンダーと通知">
-    <div class="cal-header">
-      <span id="cal-title">2026年12月</span>
-      <div>
-        <button class="cal-nav" id="cal-prev" title="前の月">‹</button>
-        <button class="cal-nav" id="cal-next" title="次の月">›</button>
-      </div>
-    </div>
-    <div class="cal-grid" id="cal-grid"></div>
-    <div class="notif-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>通知</strong>
-        <span style="color:var(--text-secondary);font-size:11px;">1 件</span>
-      </div>
-      <div class="notif-item">
-        <strong>Windows 11 シミュレーター</strong>
-        <div style="color:var(--text-secondary);font-size:11.5px;margin-top:2px;">Canvas 要素を使わず HTML・CSS・JavaScript のみで動作しています。</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Context Menu -->
-  <div id="context-menu" role="menu">
-    <button class="ctx-item" data-ctx="refresh">最新の情報に更新</button>
-    <button class="ctx-item" data-ctx="wallpaper">次の壁紙に切り替え</button>
-    <button class="ctx-item" data-ctx="theme">ダーク / ライト切替</button>
-    <div class="ctx-sep"></div>
-    <button class="ctx-item" data-ctx="new-note">新規作成 › テキスト ドキュメント</button>
-    <button class="ctx-item" data-ctx="terminal">ターミナルで開く</button>
-    <div class="ctx-sep"></div>
-    <button class="ctx-item" data-ctx="settings">個人用設定</button>
-  </div>
-
-  <!-- Taskbar -->
-  <footer id="taskbar" aria-label="タスクバー">
-    <div class="taskbar-left">
-      <button class="weather-chip" id="btn-weather" title="ウィジェット / 天気">
-        <span style="font-size:16px;">⛅</span>
-        <span style="text-align:left;">
-          <strong>東京</strong><br />
-          <span style="color:var(--text-secondary);">11°C 晴れ</span>
-        </span>
-      </button>
-    </div>
-
-    <div class="taskbar-center" id="taskbar-apps"></div>
-
-    <div class="taskbar-right">
-      <button class="tray-pill ime-badge" id="btn-ime" title="IME 入力モード切替 (日本語 / 英数)">あ</button>
-      <button class="tray-pill" id="btn-quick" title="クイック設定">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-        <svg width="18" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/><rect x="4" y="9" width="12" height="6" fill="currentColor" stroke="none"/></svg>
-      </button>
-      <button class="tray-pill tray-clock" id="btn-clock" title="日付と時刻">
-        <span id="clock-time">00:00</span>
-        <span id="clock-date">2026/12/19</span>
-      </button>
-    </div>
-  </footer>
+<div id="desktop">
+  <div id="icons"></div>
 </div>
 
-<div id="night-light-overlay"></div>
-<div id="toast"></div>
+<!-- Start Menu -->
+<div id="start-menu">
+  <div class="start-inner">
+    <input id="start-search-input" class="start-search" type="text" placeholder="アプリ、設定、ドキュメントを検索" />
+    <div class="start-section-title"><span>ピン留め済み</span></div>
+    <div id="start-pinned" class="pinned-grid"></div>
+    <div class="start-section-title"><span>おすすめ</span></div>
+    <div class="rec-grid">
+      <div class="rec-item" data-open="notepad" data-file="ようこそ.txt">
+        <span style="font-size:20px">📄</span>
+        <div>ようこそ.txt<small>最近開いた項目</small></div>
+      </div>
+      <div class="rec-item" data-open="explorer" data-folder="ドキュメント">
+        <span style="font-size:20px">📁</span>
+        <div>ドキュメント<small>2 個の項目</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="start-footer">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;">U</span>
+      <span>ユーザー</span>
+    </div>
+    <button class="power-btn" id="lock-btn" title="ロック">⏻</button>
+  </div>
+</div>
+
+<!-- Quick Settings -->
+<div id="qs-flyout" class="flyout">
+  <div class="qs-grid">
+    <button class="qs-tile on" data-toggle>Wi-Fi</button>
+    <button class="qs-tile on" data-toggle>Bluetooth</button>
+    <button class="qs-tile" data-toggle>機内モード</button>
+    <button class="qs-tile" id="qs-theme">ダークモード</button>
+    <button class="qs-tile" data-toggle>集中</button>
+    <button class="qs-tile" data-toggle>バッテリー</button>
+  </div>
+  <div class="qs-slider">
+    <span>☀</span>
+    <input id="brightness-range" type="range" min="30" max="100" value="100" />
+  </div>
+  <div class="qs-slider">
+    <span>🔊</span>
+    <input id="volume-range" type="range" min="0" max="100" value="72" />
+  </div>
+</div>
+
+<!-- Calendar Flyout -->
+<div id="cal-flyout" class="flyout">
+  <div class="cal-head">
+    <span id="cal-month-label">2026年12月</span>
+    <span>ja-JP</span>
+  </div>
+  <div id="cal-grid" class="cal-grid"></div>
+</div>
+
+<!-- Context Menu -->
+<div id="ctx-menu">
+  <button id="ctx-refresh">最新の情報に更新</button>
+  <button id="ctx-new-note">新規テキスト ドキュメント</button>
+  <button id="ctx-terminal">ターミナルで開く</button>
+  <button id="ctx-personalize">個人用設定</button>
+</div>
 
 <!-- Lock Screen -->
 <div id="lock-screen">
-  <div class="lock-time" id="lock-time">00:00</div>
-  <div class="lock-date" id="lock-date">12月19日 土曜日</div>
-  <div class="lock-hint">クリックまたはキーを押してロックを解除</div>
+  <div id="lock-time">20:26</div>
+  <div id="lock-date">12月19日 (土曜日)</div>
+  <div id="lock-hint">画面をクリックするか Enter キーを押してサインイン</div>
+</div>
+
+<!-- Taskbar -->
+<div id="taskbar">
+  <div style="width:70px;font-size:11.5px;color:var(--muted);">ja-JP</div>
+  <div class="tb-center">
+    <button class="tb-btn" id="start-btn" title="スタート">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="2" y="2" width="9" height="9" rx="1.2" fill="#0078d4"/>
+        <rect x="13" y="2" width="9" height="9" rx="1.2" fill="#0078d4"/>
+        <rect x="2" y="13" width="9" height="9" rx="1.2" fill="#0078d4"/>
+        <rect x="13" y="13" width="9" height="9" rx="1.2" fill="#0078d4"/>
+      </svg>
+    </button>
+    <div class="tb-search" id="tb-search-btn">
+      <span>🔍</span><span>検索</span>
+    </div>
+    <div id="tb-apps" style="display:flex;gap:4px;"></div>
+  </div>
+  <div class="tb-tray">
+    <div class="ime-btn" id="ime-btn" title="Microsoft IME（クリックで切替）">あ</div>
+    <div class="tray-pill" id="qs-btn" title="クイック設定">
+      <span>📶</span><span>🔊</span><span>🔋</span>
+    </div>
+    <div class="clock-btn" id="clock-btn" title="日付と時刻">
+      <div id="tb-time">20:26</div>
+      <div id="tb-date">2026/12/19</div>
+    </div>
+  </div>
 </div>
 
 <script>
 (() => {
-  "use strict";
-
-  // ====== Inline SVG App Icons ======
   const ICONS = {
-    start: `<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="1.2" fill="#0078d4"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="1.2" fill="#21a6ff"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="1.2" fill="#0067c0"/><rect x="13" y="13" width="8.5" height="8.5" rx="1.2" fill="#1890f0"/></svg>`,
-    explorer: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 6.5A2 2 0 0 1 5 4.5h4.2l2 2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6.5z" fill="#f5b935"/><path d="M3 9h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z" fill="#ffd463"/><rect x="7" y="13" width="10" height="2" rx="1" fill="#0078d4"/></svg>`,
-    edge: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#0a66c2"/><path d="M4.2 12.2c0-4.4 3.6-7.6 8-7.6 4.8 0 7.6 3.5 7.6 6.8 0 2.1-1.3 3.4-3.3 3.4-2.1 0-3.4-1.3-3.4-3.2 0-1.2.6-2.2 1.4-2.8-1-.6-2.3-.8-3.6-.3-2.3.8-3.5 3-3.1 5.3.4 2.4 2.5 4.3 5.2 4.3 1.9 0 3.5-.6 4.8-1.6-1.4 2.4-4.2 4-7.4 4-4.6 0-8.2-3.6-8.2-8.3z" fill="#38bdf8"/></svg>`,
-    notepad: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/><path d="M7.5 8h9M7.5 12h9M7.5 16h6" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-    calc: `<svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5" fill="#334155"/><rect x="7" y="5" width="10" height="4.5" rx="1" fill="#bae6fd"/><g fill="#e2e8f0"><rect x="7" y="11.5" width="2.6" height="2.4" rx=".6"/><rect x="10.7" y="11.5" width="2.6" height="2.4" rx=".6"/><rect x="14.4" y="11.5" width="2.6" height="2.4" rx=".6" fill="#38bdf8"/><rect x="7" y="15.2" width="2.6" height="2.4" rx=".6"/><rect x="10.7" y="15.2" width="2.6" height="2.4" rx=".6"/><rect x="14.4" y="15.2" width="2.6" height="2.4" rx=".6" fill="#0ea5e9"/></g></svg>`,
-    terminal: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2.2" fill="#111827" stroke="#475569" stroke-width="1.3"/><path d="M7 9l4 3-4 3M13 15h4" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    settings: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#64748b"/><circle cx="12" cy="12" r="5" fill="#cbd5e1"/><circle cx="12" cy="12" r="2.6" fill="#0f172a"/></svg>`,
-    recycle: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 7h12l-1.2 13a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7z" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/><path d="M4.5 7h15M9 7V4.8h6V7" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-    file: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 3h8l4 4v14H6V3z" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/><path d="M14 3v4h4" stroke="#64748b" stroke-width="1.4"/></svg>`,
-    folder: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" fill="#f5b935"/></svg>`
+    explorer: `<svg viewBox="0 0 24 24"><path d="M2 6.5A2.5 2.5 0 0 1 4.5 4h5l2 2h8A2.5 2.5 0 0 1 22 8.5v9A2.5 2.5 0 0 1 19.5 20h-15A2.5 2.5 0 0 1 2 17.5v-11z" fill="#f7b928"/><rect x="2" y="9" width="20" height="10" rx="2" fill="#ffd25a"/><rect x="8" y="14" width="8" height="2" rx="1" fill="#0067c0"/></svg>`,
+    edge: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#0078d4"/><path d="M12 4a8 8 0 0 0-7.7 10.1A6.2 6.2 0 0 1 11 9.5h8.2A8 8 0 0 0 12 4z" fill="#30c29e"/><path d="M19.5 15.2A8 8 0 0 1 5.6 17a5.5 5.5 0 0 0 8.9-1.8h5z" fill="#50e6ff"/></svg>`,
+    notepad: `<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="#8ad8ff"/><path d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z" fill="#e6f7ff"/><path d="M7 11h10M7 14h10M7 17h6" stroke="#0067c0" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    calc: `<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2.5" fill="#4a5568"/><rect x="7" y="5" width="10" height="4" rx="1" fill="#cbd5e1"/><circle cx="8" cy="13" r="1.2" fill="#fff"/><circle cx="12" cy="13" r="1.2" fill="#fff"/><circle cx="16" cy="13" r="1.2" fill="#fff"/><circle cx="8" cy="17" r="1.2" fill="#fff"/><circle cx="12" cy="17" r="1.2" fill="#fff"/><rect x="14.8" y="15.8" width="2.4" height="3.2" rx="1" fill="#38bdf8"/></svg>`,
+    terminal: `<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2.5" fill="#1e1e1e"/><path d="M6.5 9.5l3.5 2.5-3.5 2.5" stroke="#38bdf8" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15h5" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    settings: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#64748b"/><circle cx="12" cy="12" r="4" fill="#e2e8f0"/><circle cx="12" cy="12" r="1.8" fill="#0067c0"/></svg>`,
+    recycle: `<svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 20L6 7z" fill="#dbeafe" stroke="#64748b" stroke-width="1.2"/><rect x="5" y="4.5" width="14" height="2.5" rx="1" fill="#94a3b8"/></svg>`
   };
 
-  // ====== App Registry ======
   const APPS = [
-    { id: "explorer", title: "エクスプローラー", icon: ICONS.explorer, w: 720, h: 460 },
-    { id: "edge", title: "Microsoft Edge", icon: ICONS.edge, w: 780, h: 500 },
-    { id: "notepad", title: "メモ帳", icon: ICONS.notepad, w: 560, h: 410 },
-    { id: "calc", title: "電卓", icon: ICONS.calc, w: 320, h: 450 },
-    { id: "terminal", title: "ターミナル", icon: ICONS.terminal, w: 620, h: 390 },
-    { id: "settings", title: "設定", icon: ICONS.settings, w: 700, h: 470 }
+    { id: "explorer", name: "エクスプローラー", w: 660, h: 420 },
+    { id: "edge", name: "Microsoft Edge", w: 680, h: 440 },
+    { id: "notepad", name: "メモ帳", w: 540, h: 380 },
+    { id: "calc", name: "電卓", w: 320, h: 440 },
+    { id: "terminal", name: "ターミナル", w: 620, h: 370 },
+    { id: "settings", name: "設定", w: 640, h: 430 },
+    { id: "recycle", name: "ごみ箱", w: 460, h: 320 }
   ];
 
-  const DESKTOP_ITEMS = [
-    { appId: "explorer", label: "エクスプローラー", icon: ICONS.explorer },
-    { appId: "recycle", label: "ごみ箱", icon: ICONS.recycle },
-    { appId: "edge", label: "Microsoft Edge", icon: ICONS.edge },
-    { appId: "notepad", label: "メモ帳", icon: ICONS.notepad },
-    { appId: "calc", label: "電卓", icon: ICONS.calc },
-    { appId: "terminal", label: "ターミナル", icon: ICONS.terminal },
-    { appId: "settings", label: "設定", icon: ICONS.settings }
-  ];
-
-  // ====== Virtual File System ======
-  const DEFAULT_FS = {
+  const FS = {
+    "ホーム": [
+      { name: "デスクトップ", type: "folder" },
+      { name: "ドキュメント", type: "folder" },
+      { name: "ダウンロード", type: "folder" },
+      { name: "ピクチャ", type: "folder" }
+    ],
     "デスクトップ": [
-      { name: "ようこそ.txt", type: "file", content: "Windows 11 シミュレーター (ja-JP) へようこそ！\n\nこのアプリは HTML・CSS・JavaScript のみで作られており、<canvas> 要素は一切使用していません。\n\n・デスクトップアイコンをダブルクリックしてアプリを起動できます。\n・ウィンドウはドラッグして移動、最大化、最小化、閉じるが可能です。\n・設定アプリから壁紙、ダークモード、アクセントカラーを変更できます。\n・ターミナルで help と入力するとコマンド一覧が表示されます。" }
+      { name: "ようこそ.txt", type: "file", content: "Windows 11 シミュレーター（ja-JP）へようこそ！\n\n試してみること:\n- エクスプローラーでフォルダーを参照\n- ターミナルで 'help' を実行\n- 設定から壁紙やダークモードを変更\n- 右下の「あ / A」で IME 表示を切替" }
     ],
     "ドキュメント": [
-      { name: "メモ.txt", type: "file", content: "買い物リスト\n- コーヒー豆\n- ノート\n- USB-C ケーブル\n\nメモ帳で編集して保存すると仮想ドキュメントに反映されます。" },
-      { name: "ショートカット一覧.txt", type: "file", content: "キーボード操作:\n- 電卓フォーカス時: 数字キー・演算子・Enter・Backspace・Escape\n- ターミナル: help / ls / cd / cat / echo / date / whoami / theme dark|light / clear\n- ロック画面: 任意のキーまたはクリックで解除" }
-    ],
-    "ピクチャ": [
-      { name: "壁紙メモ.txt", type: "file", content: "背景のブルーム壁紙はすべて CSS グラデーションとレイヤーのみで描画されています。" }
+      { name: "ようこそ.txt", type: "file", content: "Windows 11 シミュレーター\n言語: 日本語 (ja-JP)\nビルド: 26100.1 (シミュレーション)\n\nメモ帳の内容はこのブラウザー内に保存できます。" },
+      { name: "メモ.txt", type: "file", content: "1. スタートメニューの検索を試す\n2. クイック設定でダークモードを切り替える\n3. 日付と時刻をクリックしてカレンダーを表示する" }
     ],
     "ダウンロード": [
-      { name: "readme_ja.txt", type: "file", content: "Windows 11 Simulator ja-JP\nLocale: ja-JP\nEngine: Pure DOM (Zero <canvas>)" }
+      { name: "リリースノート.txt", type: "file", content: "Windows 11 24H2 (ja-JP) の模擬リリースノートです。" }
     ],
-    "ミュージック": []
+    "ピクチャ": [
+      { name: "Bloom-壁紙.png", type: "image" }
+    ]
   };
 
-  let vfs = loadVfs();
-  function loadVfs() {
-    try {
-      const raw = localStorage.getItem("win11sim_vfs_v1");
-      if (raw) return JSON.parse(raw);
-    } catch (_) {}
-    return JSON.parse(JSON.stringify(DEFAULT_FS));
-  }
-  function saveVfs() {
-    try { localStorage.setItem("win11sim_vfs_v1", JSON.stringify(vfs)); } catch (_) {}
-  }
+  let zCounter = 10;
+  const openWindows = new Map();
+  const desktop = document.getElementById("desktop");
 
-  // ====== Global State ======
-  const state = {
-    theme: "light",
-    wall: "bloom",
-    accent: "#0078d4",
-    use24h: true,
-    ime: "あ",
-    zTop: 20,
-    activeWinId: null,
-    windows: {}, // id -> { el, appId, minimized, maximized, prevRect }
-    calYear: new Date().getFullYear(),
-    calMonth: new Date().getMonth()
-  };
-
-  const walls = ["bloom", "bloom-dark", "sunset", "mint"];
-  const wallNames = {
-    "bloom": "ブルーム (ライト)",
-    "bloom-dark": "ブルーム (ダーク)",
-    "sunset": "サンセット",
-    "mint": "ミント"
-  };
-
-  // ====== Helpers ======
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-
-  let toastTimer = null;
-  function showToast(msg) {
-    const t = $("#toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
-  }
-
-  function closeAllFlyouts() {
-    $$(".flyout").forEach(f => f.classList.remove("open"));
-    $("#power-menu").classList.remove("open");
-    $("#context-menu").classList.remove("open");
-    $("#btn-start")?.classList.remove("active");
-  }
-
-  function applyTheme(t) {
-    state.theme = t;
-    document.body.setAttribute("data-theme", t);
-    const darkToggle = $(`[data-qs="dark"]`);
-    if (darkToggle) darkToggle.classList.toggle("on", t === "dark");
-    try { localStorage.setItem("win11sim_theme", t); } catch (_) {}
-  }
-
-  function applyWall(w) {
-    state.wall = w;
-    $("#wallpaper").setAttribute("data-wall", w);
-    try { localStorage.setItem("win11sim_wall", w); } catch (_) {}
-    $$(".wall-swatch").forEach(el => el.classList.toggle("active", el.dataset.wall === w));
-  }
-
-  function applyAccent(hex) {
-    state.accent = hex;
-    document.documentElement.style.setProperty("--accent", hex);
-    $$(".accent-dot").forEach(el => el.classList.toggle("active", el.dataset.accent === hex));
-  }
-
-  // ====== Clock & Calendar ======
-  function updateClock() {
-    const now = new Date();
-    const h = now.getHours();
-    const m = String(now.getMinutes()).padStart(2, "0");
-    let timeStr = `${String(h).padStart(2, "0")}:${m}`;
-    if (!state.use24h) {
-      const prefix = h < 12 ? "午前" : "午後";
-      const h12 = h % 12 || 12;
-      timeStr = `${prefix} ${h12}:${m}`;
-    }
-    const y = now.getFullYear();
-    const mo = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    const days = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
-    $("#clock-time").textContent = timeStr;
-    $("#clock-date").textContent = `${y}/${mo}/${d}`;
-    $("#lock-time").textContent = `${String(h).padStart(2, "0")}:${m}`;
-    $("#lock-date").textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${days[now.getDay()]}`;
-  }
-  updateClock();
-  setInterval(updateClock, 1000);
-
-  function renderCalendar() {
-    const y = state.calYear, m = state.calMonth;
-    $("#cal-title").textContent = `${y}年${m + 1}月`;
-    const grid = $("#cal-grid");
-    grid.innerHTML = "";
-    ["日", "月", "火", "水", "木", "金", "土"].forEach(d => {
-      const el = document.createElement("div");
-      el.className = "cal-dow";
-      el.textContent = d;
-      grid.appendChild(el);
-    });
-    const first = new Date(y, m, 1).getDay();
-    const lastDate = new Date(y, m + 1, 0).getDate();
-    const prevLast = new Date(y, m, 0).getDate();
-    const today = new Date();
-
-    for (let i = first - 1; i >= 0; i--) {
-      const el = document.createElement("div");
-      el.className = "cal-day muted";
-      el.textContent = prevLast - i;
-      grid.appendChild(el);
-    }
-    for (let d = 1; d <= lastDate; d++) {
-      const el = document.createElement("div");
-      el.className = "cal-day";
-      if (y === today.getFullYear() && m === today.getMonth() && d === today.getDate()) {
-        el.classList.add("today");
-      }
-      el.textContent = d;
-      grid.appendChild(el);
-    }
-    const total = first + lastDate;
-    const rem = (7 - (total % 7)) % 7;
-    for (let i = 1; i <= rem; i++) {
-      const el = document.createElement("div");
-      el.className = "cal-day muted";
-      el.textContent = i;
-      grid.appendChild(el);
-    }
-  }
-  $("#cal-prev").addEventListener("click", () => {
-    state.calMonth--;
-    if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
-    renderCalendar();
-  });
-  $("#cal-next").addEventListener("click", () => {
-    state.calMonth++;
-    if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
-    renderCalendar();
-  });
-
-  // ====== Render Desktop Icons ======
-  function renderDesktop() {
-    const area = $("#desktop-area");
-    area.innerHTML = "";
-    DESKTOP_ITEMS.forEach(item => {
+  function renderDesktopIcons() {
+    const container = document.getElementById("icons");
+    container.innerHTML = "";
+    ["recycle", "explorer", "edge", "notepad", "terminal", "settings"].forEach(id => {
+      const app = APPS.find(a => a.id === id);
       const el = document.createElement("div");
       el.className = "desktop-icon";
-      el.tabIndex = 0;
-      el.innerHTML = `<div class="icon-glyph">${item.icon}</div><div class="icon-label">${item.label}</div>`;
+      el.innerHTML = `${ICONS[id]}<span>${app.name}</span>`;
       el.addEventListener("click", (e) => {
         e.stopPropagation();
-        $$(".desktop-icon").forEach(x => x.classList.remove("selected"));
+        document.querySelectorAll(".desktop-icon").forEach(i => i.classList.remove("selected"));
         el.classList.add("selected");
       });
-      el.addEventListener("dblclick", (e) => {
-        e.stopPropagation();
-        if (item.appId === "recycle") {
-          showToast("ごみ箱は空です。");
-        } else {
-          openApp(item.appId);
-        }
-      });
-      area.appendChild(el);
+      el.addEventListener("dblclick", () => launchApp(id));
+      container.appendChild(el);
     });
   }
 
-  // Desktop marquee selection
-  let marqueeStart = null;
-  const desktopArea = $("#desktop-area");
-  const marqueeEl = $("#marquee");
-  desktopArea.addEventListener("pointerdown", (e) => {
-    if (e.target !== desktopArea || e.button !== 0) return;
-    closeAllFlyouts();
-    $$(".desktop-icon").forEach(x => x.classList.remove("selected"));
-    marqueeStart = { x: e.clientX, y: e.clientY };
-    marqueeEl.style.left = `${e.clientX}px`;
-    marqueeEl.style.top = `${e.clientY}px`;
-    marqueeEl.style.width = "0px";
-    marqueeEl.style.height = "0px";
-    marqueeEl.style.display = "block";
-  });
-  window.addEventListener("pointermove", (e) => {
-    if (!marqueeStart) return;
-    const x = Math.min(marqueeStart.x, e.clientX);
-    const y = Math.min(marqueeStart.y, e.clientY);
-    const w = Math.abs(e.clientX - marqueeStart.x);
-    const h = Math.abs(e.clientY - marqueeStart.y);
-    marqueeEl.style.left = `${x}px`;
-    marqueeEl.style.top = `${y}px`;
-    marqueeEl.style.width = `${w}px`;
-    marqueeEl.style.height = `${h}px`;
-  });
-  window.addEventListener("pointerup", () => {
-    if (marqueeStart) {
-      marqueeStart = null;
-      marqueeEl.style.display = "none";
-    }
-  });
-
-  // Desktop Context Menu
-  desktopArea.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    closeAllFlyouts();
-    const cm = $("#context-menu");
-    cm.classList.add("open");
-    const maxX = window.innerWidth - 210;
-    const maxY = window.innerHeight - 230;
-    cm.style.left = `${Math.min(e.clientX, maxX)}px`;
-    cm.style.top = `${Math.min(e.clientY, maxY)}px`;
-  });
-  $("#context-menu").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-ctx]");
-    if (!btn) return;
-    const act = btn.dataset.ctx;
-    closeAllFlyouts();
-    if (act === "refresh") {
-      renderDesktop();
-      showToast("デスクトップを更新しました。");
-    } else if (act === "wallpaper") {
-      const idx = (walls.indexOf(state.wall) + 1) % walls.length;
-      applyWall(walls[idx]);
-      showToast(`壁紙: ${wallNames[walls[idx]]}`);
-    } else if (act === "theme") {
-      applyTheme(state.theme === "light" ? "dark" : "light");
-    } else if (act === "new-note") {
-      openApp("notepad", { fileName: `新規メモ_${Date.now().toString().slice(-4)}.txt`, content: "" });
-    } else if (act === "terminal") {
-      openApp("terminal");
-    } else if (act === "settings") {
-      openApp("settings", { tab: "personalization" });
-    }
-  });
-
-  // ====== Taskbar & Start Menu ======
-  function renderTaskbar() {
-    const bar = $("#taskbar-apps");
+  function renderTaskbarApps() {
+    const bar = document.getElementById("tb-apps");
     bar.innerHTML = "";
-    const startBtn = document.createElement("button");
-    startBtn.id = "btn-start";
-    startBtn.className = "tb-btn";
-    startBtn.title = "スタート";
-    startBtn.innerHTML = ICONS.start;
-    startBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const sm = $("#start-menu");
-      const open = sm.classList.contains("open");
-      closeAllFlyouts();
-      if (!open) {
-        sm.classList.add("open");
-        startBtn.classList.add("active");
-        $("#start-search").focus();
-      }
-    });
-    bar.appendChild(startBtn);
-
-    APPS.forEach(app => {
+    ["explorer", "edge", "notepad", "calc", "terminal", "settings"].forEach(id => {
+      const app = APPS.find(a => a.id === id);
       const btn = document.createElement("button");
       btn.className = "tb-btn";
-      btn.dataset.tbApp = app.id;
-      btn.title = app.title;
-      btn.innerHTML = app.icon;
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        closeAllFlyouts();
-        const win = state.windows[app.id];
-        if (!win) {
-          openApp(app.id);
-        } else if (win.minimized) {
-          win.minimized = false;
-          win.el.classList.remove("minimized");
-          focusWindow(app.id);
-        } else if (state.activeWinId === app.id) {
-          win.minimized = true;
-          win.el.classList.add("minimized");
+      btn.dataset.app = id;
+      btn.title = app.name;
+      btn.innerHTML = ICONS[id];
+      btn.addEventListener("click", () => {
+        const win = openWindows.get(id);
+        if (!win) launchApp(id);
+        else if (win.classList.contains("minimized")) {
+          win.classList.remove("minimized");
+          focusWindow(id);
+        } else if (win.style.zIndex == zCounter) {
+          win.classList.add("minimized");
           updateTaskbarIndicators();
         } else {
-          focusWindow(app.id);
+          focusWindow(id);
         }
       });
       bar.appendChild(btn);
     });
-    updateTaskbarIndicators();
+  }
+
+  function renderStartPinned(filter = "") {
+    const grid = document.getElementById("start-pinned");
+    grid.innerHTML = "";
+    const q = filter.trim().toLowerCase();
+    APPS.filter(a => a.name.toLowerCase().includes(q)).forEach(app => {
+      const item = document.createElement("div");
+      item.className = "pinned-item";
+      item.innerHTML = `${ICONS[app.id]}<span>${app.name}</span>`;
+      item.addEventListener("click", () => {
+        closeOverlays();
+        launchApp(app.id);
+      });
+      grid.appendChild(item);
+    });
   }
 
   function updateTaskbarIndicators() {
-    $$("[data-tb-app]").forEach(btn => {
-      const id = btn.dataset.tbApp;
-      const win = state.windows[id];
-      btn.classList.toggle("open", !!win);
-      btn.classList.toggle("focused", !!win && !win.minimized && state.activeWinId === id);
+    let topZ = -1, topId = null;
+    openWindows.forEach((win, id) => {
+      if (!win.classList.contains("minimized")) {
+        const z = Number(win.style.zIndex);
+        if (z > topZ) { topZ = z; topId = id; }
+      }
+    });
+    document.querySelectorAll("#tb-apps .tb-btn").forEach(btn => {
+      const id = btn.dataset.app;
+      btn.classList.toggle("running", openWindows.has(id));
+      btn.classList.toggle("focused", id === topId);
     });
   }
 
-  function renderStartMenu(filter = "") {
-    const q = filter.trim().toLowerCase();
-    const pinned = $("#start-pinned");
-    pinned.innerHTML = "";
-    APPS.filter(a => !q || a.title.toLowerCase().includes(q) || a.id.includes(q)).forEach(app => {
-      const btn = document.createElement("button");
-      btn.className = "start-app";
-      btn.innerHTML = `${app.icon}<span>${app.title}</span>`;
-      btn.addEventListener("click", () => {
-        closeAllFlyouts();
-        openApp(app.id);
-      });
-      pinned.appendChild(btn);
-    });
-
-    const rec = $("#start-recommended");
-    rec.innerHTML = "";
-    const recs = [];
-    Object.entries(vfs).forEach(([folder, files]) => {
-      files.forEach(f => recs.push({ folder, ...f }));
-    });
-    recs.slice(0, 4).forEach(f => {
-      const btn = document.createElement("button");
-      btn.className = "start-rec-item";
-      btn.innerHTML = `<div style="width:24px;height:24px;flex-shrink:0;">${ICONS.file}</div><div class="start-rec-meta"><span class="start-rec-name">${f.name}</span><span class="start-rec-sub">${f.folder}</span></div>`;
-      btn.addEventListener("click", () => {
-        closeAllFlyouts();
-        openApp("notepad", { fileName: f.name, content: f.content, folder: f.folder });
-      });
-      rec.appendChild(btn);
-    });
-  }
-  $("#start-search").addEventListener("input", (e) => renderStartMenu(e.target.value));
-
-  // Power Menu
-  $("#btn-power").addEventListener("click", (e) => {
-    e.stopPropagation();
-    $("#power-menu").classList.toggle("open");
-  });
-  $("#power-menu").addEventListener("click", (e) => {
-    const act = e.target.closest("[data-power]")?.dataset.power;
-    if (!act) return;
-    closeAllFlyouts();
-    if (act === "lock") {
-      $("#lock-screen").classList.add("open");
-    } else if (act === "restart") {
-      showToast("再起動しています...");
-      setTimeout(() => {
-        Object.keys(state.windows).forEach(id => closeWindow(id));
-        $("#lock-screen").classList.add("open");
-      }, 650);
-    }
-  });
-
-  // Lock screen unlock
-  const unlock = () => $("#lock-screen").classList.remove("open");
-  $("#lock-screen").addEventListener("click", unlock);
-  window.addEventListener("keydown", () => {
-    if ($("#lock-screen").classList.contains("open")) unlock();
-  });
-
-  // Tray buttons
-  $("#btn-ime").addEventListener("click", () => {
-    state.ime = state.ime === "あ" ? "A" : "あ";
-    $("#btn-ime").textContent = state.ime;
-    showToast(state.ime === "あ" ? "入力モード: ひらがな" : "入力モード: 半角英数");
-  });
-  $("#btn-quick").addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = $("#quick-settings").classList.contains("open");
-    closeAllFlyouts();
-    if (!open) $("#quick-settings").classList.add("open");
-  });
-  $("#btn-clock").addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = $("#calendar-panel").classList.contains("open");
-    closeAllFlyouts();
-    if (!open) {
-      renderCalendar();
-      $("#calendar-panel").classList.add("open");
-    }
-  });
-  $("#btn-weather").addEventListener("click", () => {
-    showToast("東京: 晴れ 11°C（シミュレーション表示）");
-  });
-  $("#qs-open-settings").addEventListener("click", () => {
-    closeAllFlyouts();
-    openApp("settings");
-  });
-
-  // Quick Settings toggles & sliders
-  $("#quick-settings").addEventListener("click", (e) => {
-    const t = e.target.closest("[data-qs]");
-    if (!t) return;
-    const key = t.dataset.qs;
-    if (key === "dark") {
-      applyTheme(state.theme === "light" ? "dark" : "light");
-    } else if (key === "night") {
-      t.classList.toggle("on");
-      document.documentElement.style.setProperty("--night-light", t.classList.contains("on") ? "1" : "0");
-    } else {
-      t.classList.toggle("on");
-    }
-  });
-  $("#qs-brightness").addEventListener("input", (e) => {
-    const val = e.target.value;
-    document.documentElement.style.setProperty("--brightness", (val / 100).toFixed(2));
-    $("#qs-brightness-val").textContent = `${val}%`;
-  });
-  $("#qs-volume").addEventListener("input", (e) => {
-    $("#qs-volume-val").textContent = `${e.target.value}%`;
-  });
-
-  // Click outside closes flyouts
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".flyout") && !e.target.closest("#taskbar") && !e.target.closest("#context-menu")) {
-      closeAllFlyouts();
-    }
-  });
-
-  // ====== Window Manager ======
-  function focusWindow(appId) {
-    state.zTop++;
-    state.activeWinId = appId;
-    Object.entries(state.windows).forEach(([id, w]) => {
-      w.el.classList.toggle("inactive", id !== appId);
-    });
-    if (state.windows[appId]) {
-      state.windows[appId].el.style.zIndex = state.zTop;
-    }
+  function focusWindow(id) {
+    const win = openWindows.get(id);
+    if (!win) return;
+    win.style.zIndex = ++zCounter;
     updateTaskbarIndicators();
   }
 
-  function closeWindow(appId) {
-    const w = state.windows[appId];
-    if (!w) return;
-    w.el.remove();
-    delete state.windows[appId];
-    if (state.activeWinId === appId) {
-      const remaining = Object.keys(state.windows).filter(k => !state.windows[k].minimized);
-      state.activeWinId = remaining.length ? remaining[remaining.length - 1] : null;
-    }
-    updateTaskbarIndicators();
-  }
-
-  function makeDraggable(winEl, handleEl, appId) {
-    let dragging = null;
-    handleEl.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".win-controls")) return;
-      const w = state.windows[appId];
-      if (!w || w.maximized) return;
-      focusWindow(appId);
-      dragging = {
-        startX: e.clientX,
-        startY: e.clientY,
-        origL: winEl.offsetLeft,
-        origT: winEl.offsetTop
-      };
-      handleEl.setPointerCapture(e.pointerId);
+  function makeDraggable(win, handle) {
+    let ox = 0, oy = 0, dragging = false;
+    handle.addEventListener("mousedown", (e) => {
+      if (e.target.closest("button") || win.classList.contains("maximized")) return;
+      dragging = true;
+      ox = e.clientX - win.offsetLeft;
+      oy = e.clientY - win.offsetTop;
+      focusWindow(win.dataset.app);
     });
-    handleEl.addEventListener("pointermove", (e) => {
+    window.addEventListener("mousemove", (e) => {
       if (!dragging) return;
-      const nx = dragging.origL + (e.clientX - dragging.startX);
-      const ny = Math.max(0, dragging.origT + (e.clientY - dragging.startY));
-      winEl.style.left = `${nx}px`;
-      winEl.style.top = `${ny}px`;
+      win.style.left = Math.max(-win.offsetWidth + 80, Math.min(window.innerWidth - 80, e.clientX - ox)) + "px";
+      win.style.top = Math.max(0, Math.min(window.innerHeight - 80, e.clientY - oy)) + "px";
     });
-    handleEl.addEventListener("pointerup", () => { dragging = null; });
-    handleEl.addEventListener("dblclick", (e) => {
-      if (e.target.closest(".win-controls")) return;
-      toggleMaximize(appId);
-    });
+    window.addEventListener("mouseup", () => dragging = false);
   }
 
-  function toggleMaximize(appId) {
-    const w = state.windows[appId];
-    if (!w) return;
-    w.maximized = !w.maximized;
-    w.el.classList.toggle("maximized", w.maximized);
-    const btn = w.el.querySelector(".win-btn.max");
-    if (btn) btn.textContent = w.maximized ? "❐" : "□";
-  }
-
-  function openApp(appId, opts = {}) {
-    const app = APPS.find(a => a.id === appId);
-    if (!app) return;
-
-    if (state.windows[appId]) {
-      const w = state.windows[appId];
-      w.minimized = false;
-      w.el.classList.remove("minimized");
-      focusWindow(appId);
-      if (appId === "notepad" && opts.fileName !== undefined) {
-        w.loadFile?.(opts.fileName, opts.content || "", opts.folder || "ドキュメント");
-      }
-      if (appId === "settings" && opts.tab) {
-        w.switchTab?.(opts.tab);
-      }
-      return;
+  function buildAppContent(id, opts = {}) {
+    if (id === "notepad") {
+      const wrap = document.createElement("div");
+      wrap.className = "win-body";
+      const fileName = opts.file || "無題.txt";
+      const initialText = opts.content ?? (FS["デスクトップ"].find(f => f.name === fileName)?.content || FS["ドキュメント"].find(f => f.name === fileName)?.content || "");
+      wrap.innerHTML = `
+        <div class="notepad-menu">
+          <button data-act="new">新規</button>
+          <button data-act="save">保存</button>
+          <span style="color:var(--muted);margin-left:auto;align-self:center;" class="np-file">${fileName}</span>
+        </div>
+        <textarea class="notepad-area" placeholder="ここに入力してください..."></textarea>
+        <div class="status-bar"><span class="np-stats">1 行、1 列</span><span>UTF-8 | ja-JP</span></div>
+      `;
+      const ta = wrap.querySelector("textarea");
+      const stats = wrap.querySelector(".np-stats");
+      ta.value = initialText;
+      const updateStats = () => {
+        const lines = ta.value.slice(0, ta.selectionStart).split("\n");
+        stats.textContent = `${lines.length} 行、${lines[lines.length - 1].length + 1} 列 • ${ta.value.length} 文字`;
+      };
+      ta.addEventListener("input", updateStats);
+      ta.addEventListener("click", updateStats);
+      ta.addEventListener("keyup", updateStats);
+      wrap.querySelector('[data-act="new"]').onclick = () => {
+        ta.value = "";
+        wrap.querySelector(".np-file").textContent = "無題.txt";
+        updateStats();
+      };
+      wrap.querySelector('[data-act="save"]').onclick = () => {
+        localStorage.setItem("win11_ja_note", ta.value);
+        stats.textContent = "ローカルに保存しました";
+        setTimeout(updateStats, 1200);
+      };
+      updateStats();
+      return wrap;
     }
 
-    const winEl = document.createElement("div");
-    winEl.className = "win";
-    const vw = window.innerWidth;
-    const vh = window.innerHeight - 48;
-    const w = Math.min(app.w, vw - 16);
-    const h = Math.min(app.h, vh - 16);
-    const openCount = Object.keys(state.windows).length;
-    const left = Math.max(8, Math.min(vw - w - 8, (vw - w) / 2 + (openCount * 22) % 90 - 30));
-    const top = Math.max(8, Math.min(vh - h - 8, (vh - h) / 2 + (openCount * 20) % 70 - 30));
-    winEl.style.width = `${w}px`;
-    winEl.style.height = `${h}px`;
-    winEl.style.left = `${left}px`;
-    winEl.style.top = `${top}px`;
-
-    winEl.innerHTML = `
-      <div class="win-titlebar">
-        <div class="win-title-left">${app.icon}<span>${app.title}</span></div>
-        <div class="win-controls">
-          <button class="win-btn min" title="最小化" aria-label="最小化">—</button>
-          <button class="win-btn max" title="最大化" aria-label="最大化">□</button>
-          <button class="win-btn close" title="閉じる" aria-label="閉じる">✕</button>
+    if (id === "explorer") {
+      const wrap = document.createElement("div");
+      wrap.className = "win-body";
+      let current = opts.folder || "ホーム";
+      wrap.innerHTML = `
+        <div class="explorer-wrap">
+          <div class="explorer-nav">
+            ${Object.keys(FS).map(k => `<button data-folder="${k}" class="${k===current?"active":""}">${k}</button>`).join("")}
+          </div>
+          <div class="explorer-main">
+            <div class="explorer-path"><span>📁</span><span class="exp-path-text">PC › ${current}</span></div>
+            <div class="explorer-grid"></div>
+          </div>
         </div>
-      </div>
-      <div class="win-body"></div>
-    `;
-
-    winEl.addEventListener("pointerdown", () => focusWindow(appId));
-    winEl.querySelector(".win-btn.min").addEventListener("click", (e) => {
-      e.stopPropagation();
-      state.windows[appId].minimized = true;
-      winEl.classList.add("minimized");
-      if (state.activeWinId === appId) state.activeWinId = null;
-      updateTaskbarIndicators();
-    });
-    winEl.querySelector(".win-btn.max").addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleMaximize(appId);
-    });
-    winEl.querySelector(".win-btn.close").addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeWindow(appId);
-    });
-
-    $("#windows-layer").appendChild(winEl);
-    const body = winEl.querySelector(".win-body");
-    const winObj = { el: winEl, appId, minimized: false, maximized: false };
-    state.windows[appId] = winObj;
-    makeDraggable(winEl, winEl.querySelector(".win-titlebar"), appId);
-    focusWindow(appId);
-
-    if (appId === "explorer") buildExplorer(body);
-    else if (appId === "notepad") buildNotepad(body, winObj, opts);
-    else if (appId === "calc") buildCalculator(body);
-    else if (appId === "terminal") buildTerminal(body);
-    else if (appId === "settings") buildSettings(body, winObj, opts);
-    else if (appId === "edge") buildEdge(body);
-  }
-
-  // ====== App 1: File Explorer ======
-  function buildExplorer(body) {
-    let curFolder = "ドキュメント";
-    let listView = false;
-
-    body.innerHTML = `
-      <div class="exp-toolbar">
-        <button class="exp-btn" data-act="up" title="デスクトップへ">↑</button>
-        <div class="exp-path" id="exp-path">PC › ${curFolder}</div>
-        <button class="exp-btn" data-act="view">表示切替</button>
-      </div>
-      <div class="exp-main">
-        <aside class="exp-sidebar"></aside>
-        <div class="exp-files"></div>
-      </div>
-      <div class="exp-status"><span id="exp-count">0 個の項目</span><span>仮想ファイル システム</span></div>
-    `;
-
-    const sidebar = body.querySelector(".exp-sidebar");
-    const filesEl = body.querySelector(".exp-files");
-    const pathEl = body.querySelector("#exp-path");
-    const countEl = body.querySelector("#exp-count");
-
-    function render() {
-      pathEl.textContent = `PC › ${curFolder}`;
-      sidebar.innerHTML = "";
-      Object.keys(vfs).forEach(folder => {
-        const b = document.createElement("button");
-        b.className = "exp-nav-item" + (folder === curFolder ? " active" : "");
-        b.innerHTML = `<span style="width:16px;height:16px;display:inline-flex;">${ICONS.folder}</span><span>${folder}</span>`;
-        b.addEventListener("click", () => { curFolder = folder; render(); });
-        sidebar.appendChild(b);
-      });
-
-      filesEl.classList.toggle("list-view", listView);
-      filesEl.innerHTML = "";
-      const items = vfs[curFolder] || [];
-      countEl.textContent = `${items.length} 個の項目`;
-      if (!items.length) {
-        filesEl.innerHTML = `<div style="grid-column:1/-1;color:var(--text-secondary);font-size:12.5px;padding:18px;">このフォルダーは空です。</div>`;
-        return;
-      }
-      items.forEach(f => {
-        const el = document.createElement("div");
-        el.className = "exp-item";
-        el.innerHTML = `<div style="width:36px;height:36px;">${ICONS.file}</div><span>${f.name}</span>`;
-        el.addEventListener("dblclick", () => openApp("notepad", { fileName: f.name, content: f.content, folder: curFolder }));
-        el.addEventListener("click", () => {
-          if (window.innerWidth <= 640) openApp("notepad", { fileName: f.name, content: f.content, folder: curFolder });
+        <div class="status-bar"><span class="exp-count"></span><span>ja-JP</span></div>
+      `;
+      const grid = wrap.querySelector(".explorer-grid");
+      const pathText = wrap.querySelector(".exp-path-text");
+      const countText = wrap.querySelector(".exp-count");
+      const renderFolder = (name) => {
+        current = name;
+        pathText.textContent = `PC › ${name}`;
+        wrap.querySelectorAll(".explorer-nav button").forEach(b => b.classList.toggle("active", b.dataset.folder === name));
+        const items = FS[name] || [];
+        countText.textContent = `${items.length} 個の項目`;
+        grid.innerHTML = items.map(it => `
+          <div class="file-item" data-name="${it.name}" data-type="${it.type}">
+            ${it.type === "folder" ? ICONS.explorer : it.type === "image" ? `<div style="font-size:28px">🖼️</div>` : ICONS.notepad}
+            <span>${it.name}</span>
+          </div>
+        `).join("");
+        grid.querySelectorAll(".file-item").forEach(el => {
+          el.ondblclick = () => {
+            if (el.dataset.type === "folder") renderFolder(el.dataset.name);
+            else if (el.dataset.type === "file") {
+              const found = items.find(i => i.name === el.dataset.name);
+              launchApp("notepad", { file: found.name, content: found.content });
+            }
+          };
         });
-        filesEl.appendChild(el);
-      });
+      };
+      wrap.querySelectorAll(".explorer-nav button").forEach(b => b.onclick = () => renderFolder(b.dataset.folder));
+      renderFolder(current);
+      return wrap;
     }
 
-    body.querySelector(`[data-act="up"]`).addEventListener("click", () => { curFolder = "デスクトップ"; render(); });
-    body.querySelector(`[data-act="view"]`).addEventListener("click", () => { listView = !listView; render(); });
-    render();
-  }
-
-  // ====== App 2: Notepad ======
-  function buildNotepad(body, winObj, opts = {}) {
-    let curFile = opts.fileName || "無題.txt";
-    let curFolder = opts.folder || "ドキュメント";
-    let fontSize = 14;
-
-    body.innerHTML = `
-      <div class="np-menubar">
-        <div class="np-actions">
-          <button class="exp-btn" data-np="new">新規</button>
-          <button class="exp-btn" data-np="save">保存</button>
-          <span style="color:var(--text-secondary);font-size:11.5px;margin-left:6px;" id="np-filename"></span>
-        </div>
-        <div class="np-actions">
-          <button class="exp-btn" data-np="zoom-out" title="縮小">A-</button>
-          <button class="exp-btn" data-np="zoom-in" title="拡大">A+</button>
-        </div>
-      </div>
-      <textarea class="np-textarea" placeholder="ここに入力してください..."></textarea>
-      <div class="np-status"><span id="np-chars">0 文字</span><span>UTF-8 · ja-JP</span></div>
-    `;
-
-    const ta = body.querySelector(".np-textarea");
-    const fnEl = body.querySelector("#np-filename");
-    const charsEl = body.querySelector("#np-chars");
-
-    const updateCount = () => { charsEl.textContent = `${ta.value.length} 文字`; };
-    const loadFile = (name, content, folder = "ドキュメント") => {
-      curFile = name;
-      curFolder = folder;
-      ta.value = content;
-      fnEl.textContent = `${curFolder} / ${curFile}`;
-      updateCount();
-    };
-    winObj.loadFile = loadFile;
-
-    loadFile(curFile, opts.content ?? (vfs["デスクトップ"][0]?.content || ""), curFolder);
-    ta.addEventListener("input", updateCount);
-
-    body.querySelector(`[data-np="new"]`).addEventListener("click", () => {
-      loadFile(`メモ_${Date.now().toString().slice(-4)}.txt`, "", "ドキュメント");
-    });
-    body.querySelector(`[data-np="save"]`).addEventListener("click", () => {
-      const list = vfs[curFolder] || (vfs[curFolder] = []);
-      const existing = list.find(f => f.name === curFile);
-      if (existing) existing.content = ta.value;
-      else list.push({ name: curFile, type: "file", content: ta.value });
-      saveVfs();
-      renderStartMenu($("#start-search").value);
-      showToast(`保存しました: ${curFolder} / ${curFile}`);
-    });
-    body.querySelector(`[data-np="zoom-in"]`).addEventListener("click", () => {
-      fontSize = Math.min(28, fontSize + 2);
-      ta.style.fontSize = `${fontSize}px`;
-    });
-    body.querySelector(`[data-np="zoom-out"]`).addEventListener("click", () => {
-      fontSize = Math.max(10, fontSize - 2);
-      ta.style.fontSize = `${fontSize}px`;
-    });
-  }
-
-  // ====== App 3: Calculator ======
-  function buildCalculator(body) {
-    let cur = "0";
-    let prev = null;
-    let op = null;
-    let resetNext = false;
-
-    body.innerHTML = `
-      <div class="calc-wrap" tabindex="0">
-        <div class="calc-display">
-          <div class="calc-expr" id="calc-expr"></div>
-          <div class="calc-val" id="calc-val">0</div>
-        </div>
-        <div class="calc-keys">
-          <button class="calc-key op" data-k="%">%</button>
-          <button class="calc-key op" data-k="CE">CE</button>
-          <button class="calc-key op" data-k="C">C</button>
-          <button class="calc-key op" data-k="BS">⌫</button>
-          <button class="calc-key op" data-k="1/x">1/x</button>
-          <button class="calc-key op" data-k="sq">x²</button>
-          <button class="calc-key op" data-k="sqrt">√x</button>
-          <button class="calc-key op" data-k="÷">÷</button>
-          <button class="calc-key" data-k="7">7</button>
-          <button class="calc-key" data-k="8">8</button>
-          <button class="calc-key" data-k="9">9</button>
-          <button class="calc-key op" data-k="×">×</button>
-          <button class="calc-key" data-k="4">4</button>
-          <button class="calc-key" data-k="5">5</button>
-          <button class="calc-key" data-k="6">6</button>
-          <button class="calc-key op" data-k="−">−</button>
-          <button class="calc-key" data-k="1">1</button>
-          <button class="calc-key" data-k="2">2</button>
-          <button class="calc-key" data-k="3">3</button>
-          <button class="calc-key op" data-k="+">+</button>
-          <button class="calc-key" data-k="neg">+/-</button>
-          <button class="calc-key" data-k="0">0</button>
-          <button class="calc-key" data-k=".">.</button>
-          <button class="calc-key eq" data-k="=">=</button>
-        </div>
-      </div>
-    `;
-
-    const valEl = body.querySelector("#calc-val");
-    const exprEl = body.querySelector("#calc-expr");
-    const wrap = body.querySelector(".calc-wrap");
-
-    function update() {
-      valEl.textContent = cur;
-      exprEl.textContent = prev !== null && op ? `${prev} ${op}` : "";
-    }
-
-    function compute(a, b, operator) {
-      if (operator === "+") return a + b;
-      if (operator === "−") return a - b;
-      if (operator === "×") return a * b;
-      if (operator === "÷") return b === 0 ? "エラー" : a / b;
-      return b;
-    }
-
-    function press(k) {
-      if (cur === "エラー" && k !== "C") cur = "0";
-      if (/^[0-9]$/.test(k)) {
-        cur = resetNext || cur === "0" ? k : cur + k;
-        resetNext = false;
-      } else if (k === ".") {
-        if (resetNext) { cur = "0."; resetNext = false; }
-        else if (!cur.includes(".")) cur += ".";
-      } else if (k === "C") {
-        cur = "0"; prev = null; op = null; resetNext = false;
-      } else if (k === "CE") {
-        cur = "0"; resetNext = false;
-      } else if (k === "BS") {
-        cur = cur.length > 1 ? cur.slice(0, -1) : "0";
-      } else if (k === "neg") {
-        cur = cur === "0" ? "0" : String(-Number(cur));
-      } else if (k === "sq") {
-        cur = String(Number(cur) ** 2);
-        resetNext = true;
-      } else if (k === "sqrt") {
-        const n = Number(cur);
-        cur = n < 0 ? "エラー" : String(Math.sqrt(n));
-        resetNext = true;
-      } else if (k === "1/x") {
-        const n = Number(cur);
-        cur = n === 0 ? "エラー" : String(1 / n);
-        resetNext = true;
-      } else if (k === "%") {
-        cur = String(Number(cur) / 100);
-        resetNext = true;
-      } else if (["+", "−", "×", "÷"].includes(k)) {
-        if (op && !resetNext) {
-          const res = compute(Number(prev), Number(cur), op);
-          cur = String(res);
-          prev = res === "エラー" ? null : cur;
-        } else {
-          prev = cur;
-        }
-        op = k;
-        resetNext = true;
-      } else if (k === "=") {
-        if (op !== null && prev !== null) {
-          const res = compute(Number(prev), Number(cur), op);
-          cur = typeof res === "number" ? String(Number(res.toPrecision(12))) : res;
-          prev = null; op = null; resetNext = true;
-        }
-      }
-      update();
-    }
-
-    body.querySelector(".calc-keys").addEventListener("click", (e) => {
-      const k = e.target.closest("[data-k]")?.dataset.k;
-      if (k) press(k);
-    });
-    wrap.addEventListener("keydown", (e) => {
-      if (/^[0-9.]$/.test(e.key)) press(e.key);
-      else if (e.key === "+") press("+");
-      else if (e.key === "-") press("−");
-      else if (e.key === "*") press("×");
-      else if (e.key === "/") { e.preventDefault(); press("÷"); }
-      else if (e.key === "Enter" || e.key === "=") press("=");
-      else if (e.key === "Backspace") press("BS");
-      else if (e.key === "Escape") press("C");
-    });
-  }
-
-  // ====== App 4: Terminal ======
-  function buildTerminal(body) {
-    let cwd = "ドキュメント";
-    body.innerHTML = `<div class="term-wrap"><div id="term-log"></div><div class="term-input-row"><span class="term-prompt" id="term-prompt"></span><input class="term-input" id="term-in" autocomplete="off" spellcheck="false" /></div></div>`;
-    const wrap = body.querySelector(".term-wrap");
-    const log = body.querySelector("#term-log");
-    const promptEl = body.querySelector("#term-prompt");
-    const input = body.querySelector("#term-in");
-
-    const setPrompt = () => { promptEl.textContent = `PS C:\\Users\\User\\${cwd}>`; };
-    const print = (text, cls = "") => {
-      const div = document.createElement("div");
-      div.className = "term-line " + cls;
-      div.textContent = text;
-      log.appendChild(div);
-      wrap.scrollTop = wrap.scrollHeight;
-    };
-
-    print("Windows PowerShell (シミュレーター)");
-    print("著作権 (C) 仮想環境 — help と入力してコマンド一覧を表示します。\n");
-    setPrompt();
-
-    wrap.addEventListener("click", () => input.focus());
-    input.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
-      const raw = input.value.trim();
-      input.value = "";
-      print(`${promptEl.textContent} ${raw}`, "cmd");
-      if (!raw) return;
-
-      const [cmd, ...args] = raw.split(/\s+/);
-      const arg = args.join(" ");
-      switch (cmd.toLowerCase()) {
-        case "help":
-          print("利用可能なコマンド:\n  help            このヘルプを表示\n  ls / dir        現在のフォルダーの一覧\n  cd <フォルダー> フォルダー移動\n  cat <ファイル>  ファイル内容を表示\n  echo <文字>     文字列を出力\n  date            現在の日時\n  whoami          現在のユーザー\n  ver             バージョン情報\n  theme dark|light テーマ切替\n  calc / notepad  アプリを起動\n  clear / cls     画面を消去");
-          break;
-        case "ls":
-        case "dir": {
-          const files = vfs[cwd] || [];
-          print(files.length ? files.map(f => `-a----  ${f.name}`).join("\n") : "(空のフォルダー)");
-          break;
-        }
-        case "cd":
-          if (vfs[arg]) { cwd = arg; setPrompt(); }
-          else print(`フォルダーが見つかりません: ${arg} (利用可能: ${Object.keys(vfs).join(", ")})`, "err");
-          break;
-        case "cat":
-        case "type": {
-          const file = (vfs[cwd] || []).find(f => f.name === arg);
-          if (file) print(file.content);
-          else print(`ファイルが見つかりません: ${arg}`, "err");
-          break;
-        }
-        case "echo": print(arg); break;
-        case "date": print(new Date().toLocaleString("ja-JP")); break;
-        case "whoami": print("win11-sim\\user (ja-JP)"); break;
-        case "ver": print("Windows 11 Simulator 24H2 (Pure DOM / No Canvas)"); break;
-        case "theme":
-          if (arg === "dark" || arg === "light") { applyTheme(arg); print(`テーマを ${arg} に変更しました。`); }
-          else print("使用法: theme dark または theme light", "err");
-          break;
-        case "calc": openApp("calc"); print("電卓を起動しました。"); break;
-        case "notepad": openApp("notepad"); print("メモ帳を起動しました。"); break;
-        case "clear":
-        case "cls": log.innerHTML = ""; break;
-        default:
-          print(`コマンド '${cmd}' は認識されません。help で確認してください。`, "err");
-      }
-    });
-    setTimeout(() => input.focus(), 60);
-  }
-
-  // ====== App 5: Settings ======
-  function buildSettings(body, winObj, opts = {}) {
-    let tab = opts.tab || "personalization";
-    body.innerHTML = `
-      <div class="set-wrap">
-        <aside class="set-sidebar">
-          <button class="set-tab" data-tab="system">システム</button>
-          <button class="set-tab" data-tab="personalization">個人用設定</button>
-          <button class="set-tab" data-tab="time">時刻と言語</button>
-          <button class="set-tab" data-tab="about">バージョン情報</button>
-        </aside>
-        <section class="set-content" id="set-content"></section>
-      </div>
-    `;
-    const content = body.querySelector("#set-content");
-
-    function renderTab(t) {
-      tab = t;
-      $$(".set-tab", body).forEach(b => b.classList.toggle("active", b.dataset.tab === t));
-      if (t === "system") {
-        const bVal = $("#qs-brightness").value;
-        content.innerHTML = `
-          <h3 style="margin-top:0;">システム</h3>
-          <div class="set-card">
-            <div><strong>ディスプレイの明るさ</strong><div style="font-size:12px;color:var(--text-secondary);">画面の輝度を調整します</div></div>
-            <input type="range" id="set-bright" min="45" max="115" value="${bVal}" style="accent-color:var(--accent);" />
-          </div>
-          <div class="set-card">
-            <div><strong>夜間モード</strong><div style="font-size:12px;color:var(--text-secondary);">暖色フィルターを適用します</div></div>
-            <button class="pill-btn" id="set-night">切り替え</button>
-          </div>
-        `;
-        content.querySelector("#set-bright").addEventListener("input", (e) => {
-          $("#qs-brightness").value = e.target.value;
-          $("#qs-brightness").dispatchEvent(new Event("input"));
-        });
-        content.querySelector("#set-night").addEventListener("click", () => {
-          $(`[data-qs="night"]`).click();
-        });
-      } else if (t === "personalization") {
-        content.innerHTML = `
-          <h3 style="margin-top:0;">個人用設定</h3>
-          <div class="set-card">
-            <div><strong>モードを選択</strong><div style="font-size:12px;color:var(--text-secondary);">ライト / ダーク テーマ</div></div>
-            <div style="display:flex;gap:8px;">
-              <button class="pill-btn ${state.theme === "light" ? "primary" : ""}" data-set-theme="light">ライト</button>
-              <button class="pill-btn ${state.theme === "dark" ? "primary" : ""}" data-set-theme="dark">ダーク</button>
-            </div>
-          </div>
-          <div class="set-card" style="display:block;">
-            <strong>壁紙 (CSS ブルーム — Canvas 未使用)</strong>
-            <div class="wall-grid">
-              <div class="wall-swatch ${state.wall === "bloom" ? "active" : ""}" data-wall="bloom" style="background:linear-gradient(135deg,#c7e0fb,#2a63d4,#173a8a);">ブルーム</div>
-              <div class="wall-swatch ${state.wall === "bloom-dark" ? "active" : ""}" data-wall="bloom-dark" style="background:linear-gradient(135deg,#0b1224,#1d4ed8,#0f172a);">ダーク ブルーム</div>
-              <div class="wall-swatch ${state.wall === "sunset" ? "active" : ""}" data-wall="sunset" style="background:linear-gradient(135deg,#ffedd5,#ec4899,#4c1d95);">サンセット</div>
-              <div class="wall-swatch ${state.wall === "mint" ? "active" : ""}" data-wall="mint" style="background:linear-gradient(135deg,#ecfdf5,#10b981,#115e59);">ミント</div>
-            </div>
-          </div>
-          <div class="set-card">
-            <div><strong>アクセント カラー</strong></div>
-            <div class="accent-row">
-              ${["#0078d4", "#0ea5e9", "#10b981", "#8b5cf6", "#e11d48", "#ea580c"].map(c =>
-                `<div class="accent-dot ${state.accent === c ? "active" : ""}" data-accent="${c}" style="background:${c};"></div>`
-              ).join("")}
-            </div>
-          </div>
-        `;
-        content.querySelectorAll("[data-set-theme]").forEach(b => {
-          b.addEventListener("click", () => {
-            applyTheme(b.dataset.setTheme);
-            renderTab("personalization");
-          });
-        });
-        content.querySelectorAll(".wall-swatch").forEach(w => {
-          w.addEventListener("click", () => applyWall(w.dataset.wall));
-        });
-        content.querySelectorAll(".accent-dot").forEach(d => {
-          d.addEventListener("click", () => applyAccent(d.dataset.accent));
-        });
-      } else if (t === "time") {
-        content.innerHTML = `
-          <h3 style="margin-top:0;">時刻と言語</h3>
-          <div class="set-card">
-            <div><strong>表示言語</strong><div style="font-size:12px;color:var(--text-secondary);">日本語 (日本) — ja-JP</div></div>
-            <span class="pill-btn">ja-JP</span>
-          </div>
-          <div class="set-card">
-            <div><strong>時計の形式</strong><div style="font-size:12px;color:var(--text-secondary);">24時間表記 / 12時間表記</div></div>
-            <button class="pill-btn" id="set-24h">${state.use24h ? "24時間表記" : "12時間表記"}</button>
-          </div>
-        `;
-        content.querySelector("#set-24h").addEventListener("click", () => {
-          state.use24h = !state.use24h;
-          updateClock();
-          renderTab("time");
-        });
-      } else {
-        content.innerHTML = `
-          <h3 style="margin-top:0;">バージョン情報</h3>
-          <div class="set-card" style="display:block;line-height:1.8;font-size:13px;">
-            <div><strong>エディション:</strong> Windows 11 シミュレーター (ja-JP)</div>
-            <div><strong>レンダリング:</strong> HTML / CSS / SVG / Vanilla JavaScript (<code>&lt;canvas&gt;</code> 不使用)</div>
-            <div><strong>画面解像度:</strong> ${window.innerWidth} × ${window.innerHeight}</div>
-            <div><strong>ロケール:</strong> ja-JP</div>
-          </div>
-        `;
-      }
-    }
-
-    winObj.switchTab = renderTab;
-    body.querySelector(".set-sidebar").addEventListener("click", (e) => {
-      const t = e.target.closest("[data-tab]")?.dataset.tab;
-      if (t) renderTab(t);
-    });
-    renderTab(tab);
-  }
-
-  // ====== App 6: Edge Browser ======
-  function buildEdge(body) {
-    body.innerHTML = `
-      <div class="edge-bar">
-        <button class="exp-btn" data-edge="home" title="ホーム">⌂</button>
-        <input class="edge-url" id="edge-url" value="edge://newtab" />
-        <button class="pill-btn primary" data-edge="go" style="padding:4px 12px;">移動</button>
-      </div>
-      <div class="edge-body" id="edge-body"></div>
-    `;
-    const urlEl = body.querySelector("#edge-url");
-    const view = body.querySelector("#edge-body");
-
-    function renderHome() {
-      urlEl.value = "edge://newtab";
-      view.innerHTML = `
-        <div class="edge-hero">
-          <div style="width:44px;height:44px;margin:0 auto 8px;">${ICONS.edge}</div>
-          <h2 style="margin:0 0 6px;font-size:22px;">Microsoft Edge</h2>
-          <p style="margin:0;color:var(--text-secondary);font-size:13px;">オフライン対応のシミュレーター内スタートページ（Canvas 不使用）</p>
-        </div>
-        <div class="edge-cards">
-          <div class="edge-card" data-open="guide">
-            <strong>📖 使い方ガイド</strong>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">シミュレーターの操作方法</div>
-          </div>
-          <div class="edge-card" data-open="news">
-            <strong>📰 今日のトピック</strong>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Web 標準と DOM 描画</div>
-          </div>
-          <div class="edge-card" data-open="about">
-            <strong>⚙️ システム情報</strong>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">ロケール: ja-JP</div>
+    if (id === "calc") {
+      const wrap = document.createElement("div");
+      wrap.className = "win-body";
+      wrap.innerHTML = `
+        <div class="calc-wrap">
+          <div class="calc-display"><div class="calc-expr"></div><div class="calc-val">0</div></div>
+          <div class="calc-grid">
+            <button data-k="CE">CE</button><button data-k="C">C</button><button data-k="BS">⌫</button><button data-k="/">÷</button>
+            <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="*">×</button>
+            <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="-">−</button>
+            <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="+">+</button>
+            <button data-k="NEG">±</button><button data-k="0">0</button><button data-k=".">.</button><button data-k="=" class="eq">=</button>
           </div>
         </div>
       `;
-      view.querySelectorAll("[data-open]").forEach(c => {
-        c.addEventListener("click", () => renderPage(c.dataset.open));
+      let cur = "0", prev = null, op = null, fresh = false;
+      const valEl = wrap.querySelector(".calc-val");
+      const exprEl = wrap.querySelector(".calc-expr");
+      const update = () => {
+        valEl.textContent = cur;
+        exprEl.textContent = prev !== null && op ? `${prev} ${op}` : "";
+      };
+      wrap.querySelectorAll("button").forEach(b => b.onclick = () => {
+        const k = b.dataset.k;
+        if (/^[0-9]$/.test(k)) {
+          cur = (cur === "0" || fresh) ? k : cur + k;
+          fresh = false;
+        } else if (k === ".") {
+          if (fresh) { cur = "0."; fresh = false; }
+          else if (!cur.includes(".")) cur += ".";
+        } else if (k === "C") { cur = "0"; prev = null; op = null; fresh = false; }
+        else if (k === "CE") { cur = "0"; }
+        else if (k === "BS") { cur = cur.length > 1 ? cur.slice(0, -1) : "0"; }
+        else if (k === "NEG") { cur = cur.startsWith("-") ? cur.slice(1) : (cur === "0" ? "0" : "-" + cur); }
+        else if (["+", "-", "*", "/"].includes(k)) {
+          if (prev !== null && op && !fresh) {
+            const a = parseFloat(prev), bVal = parseFloat(cur);
+            cur = String(op === "+" ? a + bVal : op === "-" ? a - bVal : op === "*" ? a * bVal : bVal === 0 ? "エラー" : +(a / bVal).toFixed(8));
+          }
+          prev = cur; op = k; fresh = true;
+        } else if (k === "=" && prev !== null && op) {
+          const a = parseFloat(prev), bVal = parseFloat(cur);
+          cur = String(op === "+" ? a + bVal : op === "-" ? a - bVal : op === "*" ? a * bVal : bVal === 0 ? "エラー" : +(a / bVal).toFixed(8));
+          prev = null; op = null; fresh = true;
+        }
+        update();
       });
+      return wrap;
     }
 
-    function renderPage(key) {
-      if (key === "guide") {
-        urlEl.value = "edge://guide";
-        view.innerHTML = `<h2>使い方ガイド</h2><ul style="line-height:1.9;font-size:13.5px;"><li>デスクトップアイコンをダブルクリックしてアプリを開きます。</li><li>タイトルバーをドラッグしてウィンドウを移動できます。</li><li>タスクバーの右側からクイック設定とカレンダーを開けます。</li><li>右クリックメニューから壁紙やテーマをすばやく切り替えられます。</li></ul><button class="pill-btn" id="edge-back">スタートページへ戻る</button>`;
-      } else if (key === "news") {
-        urlEl.value = "edge://topics";
-        view.innerHTML = `<h2>Web 標準と純粋 DOM 描画</h2><p style="line-height:1.8;font-size:13.5px;">このシミュレーターは HTML <code>&lt;canvas&gt;</code> を使用せず、CSS の <code>radial-gradient</code>、<code>backdrop-filter</code>、Flexbox/Grid、インライン SVG で Windows 11 風の UI を表現しています。</p><button class="pill-btn" id="edge-back">スタートページへ戻る</button>`;
-      } else {
-        urlEl.value = "edge://about";
-        view.innerHTML = `<h2>システム情報</h2><p style="line-height:1.8;font-size:13.5px;">言語: 日本語 (ja-JP)<br>モード: ${state.theme}<br>壁紙: ${wallNames[state.wall]}<br>ビューポート: ${window.innerWidth} × ${window.innerHeight}</p><button class="pill-btn" id="edge-back">スタートページへ戻る</button>`;
-      }
-      view.querySelector("#edge-back")?.addEventListener("click", renderHome);
+    if (id === "terminal") {
+      const wrap = document.createElement("div");
+      wrap.className = "win-body";
+      const term = document.createElement("div");
+      term.className = "term-wrap";
+      term.innerHTML = `<div>Windows PowerShell<br>Microsoft Corporation（ja-JP シミュレーション環境）<br><b>help</b> と入力するとコマンド一覧を表示します。<br><br></div>`;
+      const promptRow = document.createElement("div");
+      promptRow.className = "term-input-row";
+      promptRow.innerHTML = `<span style="color:#60a5fa">PS C:\\Users\\User&gt;</span><input class="term-input" autocomplete="off" />`;
+      term.appendChild(promptRow);
+      const input = promptRow.querySelector("input");
+      const out = (txt) => {
+        const d = document.createElement("div");
+        d.style.whiteSpace = "pre-wrap";
+        d.textContent = txt;
+        term.insertBefore(d, promptRow);
+        term.scrollTop = term.scrollHeight;
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const cmd = input.value.trim();
+        out(`PS C:\\Users\\User> ${cmd}`);
+        input.value = "";
+        const [base, ...args] = cmd.split(" ");
+        switch (base.toLowerCase()) {
+          case "": break;
+          case "help": out("コマンド: help, dir, whoami, date, ver, echo <文字列>, notepad, calc, clear"); break;
+          case "dir": case "ls": out("デスクトップ    ドキュメント    ダウンロード    ピクチャ"); break;
+          case "whoami": out("desktop-win11\\user"); break;
+          case "date": out(new Date().toLocaleString("ja-JP")); break;
+          case "ver": out("Microsoft Windows [Version 10.0.26100.1] (ja-JP)"); break;
+          case "echo": out(args.join(" ")); break;
+          case "notepad": launchApp("notepad"); out("メモ帳を起動しました。"); break;
+          case "calc": launchApp("calc"); out("電卓を起動しました。"); break;
+          case "clear": case "cls":
+            term.querySelectorAll("div").forEach(n => { if (n !== promptRow) n.remove(); });
+            break;
+          default: out(`'${base}' はコマンドレットまたはコマンドとして認識されていません。'help' を入力してください。`);
+        }
+      });
+      term.addEventListener("click", () => input.focus());
+      wrap.appendChild(term);
+      setTimeout(() => input.focus(), 50);
+      return wrap;
     }
 
-    body.querySelector(`[data-edge="home"]`).addEventListener("click", renderHome);
-    body.querySelector(`[data-edge="go"]`).addEventListener("click", () => {
-      const v = urlEl.value.trim();
-      if (v.includes("guide")) renderPage("guide");
-      else if (v.includes("topic") || v.includes("news")) renderPage("news");
-      else if (v.includes("about")) renderPage("about");
-      else renderHome();
-    });
-    renderHome();
+    if (id === "settings") {
+      const wrap = document.createElement("div");
+      wrap.className = "win-body";
+      wrap.innerHTML = `
+        <div class="settings-wrap">
+          <div class="settings-side">
+            <button class="active" data-tab="pers">個人用設定</button>
+            <button data-tab="about">システム &gt; バージョン情報</button>
+          </div>
+          <div class="settings-content"></div>
+        </div>
+      `;
+      const content = wrap.querySelector(".settings-content");
+      const showTab = (tab) => {
+        wrap.querySelectorAll(".settings-side button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+        if (tab === "pers") {
+          content.innerHTML = `
+            <h3 style="margin-top:0">個人用設定</h3>
+            <div class="settings-card">
+              <div><strong>モードを選ぶ</strong><div style="font-size:12px;color:var(--muted)">ライト / ダーク テーマ</div></div>
+              <button id="st-theme-btn" style="padding:6px 12px;border-radius:6px;border:1px solid var(--border);background:var(--win-bg);color:var(--text);cursor:pointer;font-family:inherit;">ダークモード切替</button>
+            </div>
+            <div style="margin-top:14px">
+              <strong>背景</strong>
+              <div class="wp-grid">
+                <div class="wp-swatch" data-wp="" style="background:linear-gradient(135deg,#0f3a8c,#6cc6ff)" title="Bloom ブルー"></div>
+                <div class="wp-swatch" data-wp="wp-dark" style="background:linear-gradient(135deg,#030916,#1d57a8)" title="Bloom ダーク"></div>
+                <div class="wp-swatch" data-wp="wp-sunset" style="background:linear-gradient(135deg,#5b2460,#ffb878)" title="サンセット"></div>
+                <div class="wp-swatch" data-wp="wp-mint" style="background:linear-gradient(135deg,#0f5662,#8ef5d4)" title="ミント"></div>
+              </div>
+            </div>
+          `;
+          content.querySelector("#st-theme-btn").onclick = toggleTheme;
+          content.querySelectorAll(".wp-swatch").forEach(sw => {
+            sw.onclick = () => { desktop.className = sw.dataset.wp; };
+          });
+        } else {
+          content.innerHTML = `
+            <h3 style="margin-top:0">バージョン情報</h3>
+            <div class="settings-card"><div><strong>エディション</strong><div style="font-size:12px;color:var(--muted)">Windows 11 Pro (シミュレーション)</div></div></div>
+            <div class="settings-card"><div><strong>バージョン</strong><div style="font-size:12px;color:var(--muted)">24H2 • OS ビルド 26100.1</div></div></div>
+            <div class="settings-card"><div><strong>言語</strong><div style="font-size:12px;color:var(--muted)">日本語 (日本) — ja-JP</div></div></div>
+          `;
+        }
+      };
+      wrap.querySelectorAll(".settings-side button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+      showTab("pers");
+      return wrap;
+    }
+
+    if (id === "edge") {
+      const wrap = document.createElement("div");
+      wrap.className = "win-body";
+      wrap.innerHTML = `
+        <div class="edge-bar">
+          <span>←</span><span>→</span><span>↻</span>
+          <input class="edge-url" value="edge://newtab" />
+        </div>
+        <div class="edge-body">
+          <h2>Microsoft Edge</h2>
+          <p style="color:var(--muted);font-size:13px;">オフラインのシミュレートされたタブです（ja-JP）。</p>
+          <div class="edge-cards">
+            <div class="edge-card" data-url="https://example.com">サンプル ページ</div>
+            <div class="edge-card" data-url="edge://settings">ブラウザー設定</div>
+            <div class="edge-card" data-url="edge://version">バージョン情報</div>
+          </div>
+          <div class="edge-msg" style="margin-top:20px;font-size:13px;color:var(--muted);"></div>
+        </div>
+      `;
+      const urlInput = wrap.querySelector(".edge-url");
+      const msg = wrap.querySelector(".edge-msg");
+      const nav = (u) => {
+        urlInput.value = u;
+        if (u === "edge://version") msg.textContent = "Microsoft Edge シミュレーター • オフライン単体版 (ja-JP)";
+        else if (u === "edge://settings") msg.textContent = "設定はこの Windows 11 シミュレーター側で管理されます。";
+        else msg.textContent = `${u} へのナビゲーションをシミュレートしました（オフライン）。`;
+      };
+      urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") nav(urlInput.value); });
+      wrap.querySelectorAll(".edge-card").forEach(c => c.onclick = () => nav(c.dataset.url));
+      return wrap;
+    }
+
+    const empty = document.createElement("div");
+    empty.className = "win-body";
+    empty.style.cssText = "align-items:center;justify-content:center;color:var(--muted);font-size:13px;";
+    empty.textContent = "このフォルダーは空です。";
+    return empty;
   }
 
-  // ====== Init ======
-  try {
-    const savedTheme = localStorage.getItem("win11sim_theme");
-    if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
-    const savedWall = localStorage.getItem("win11sim_wall");
-    if (savedWall && walls.includes(savedWall)) applyWall(savedWall);
-  } catch (_) {}
+  function launchApp(id, opts = {}) {
+    if (openWindows.has(id)) {
+      const existing = openWindows.get(id);
+      existing.classList.remove("minimized");
+      focusWindow(id);
+      if (id === "notepad" && opts.content !== undefined) {
+        existing.querySelector("textarea").value = opts.content;
+        existing.querySelector(".np-file").textContent = opts.file || "無題.txt";
+      }
+      return;
+    }
+    const app = APPS.find(a => a.id === id);
+    const win = document.createElement("div");
+    win.className = "window";
+    win.dataset.app = id;
+    const offset = (openWindows.size % 6) * 26;
+    win.style.width = Math.min(app.w, window.innerWidth - 24) + "px";
+    win.style.height = Math.min(app.h, window.innerHeight - 80) + "px";
+    win.style.left = Math.max(12, Math.round((window.innerWidth - app.w) / 2) + offset - 30) + "px";
+    win.style.top = Math.max(12, Math.round((window.innerHeight - app.h - 48) / 2) + offset - 20) + "px";
+    win.style.zIndex = ++zCounter;
 
-  renderDesktop();
-  renderTaskbar();
-  renderStartMenu();
-  renderCalendar();
+    const tb = document.createElement("div");
+    tb.className = "titlebar";
+    tb.innerHTML = `
+      <div class="titlebar-left">${ICONS[id]}<span>${app.name}</span></div>
+      <div class="win-controls">
+        <button class="win-btn min" title="最小化">─</button>
+        <button class="win-btn max" title="最大化">□</button>
+        <button class="win-btn close" title="閉じる">✕</button>
+      </div>
+    `;
+    tb.querySelector(".min").onclick = () => { win.classList.add("minimized"); updateTaskbarIndicators(); };
+    tb.querySelector(".max").onclick = () => win.classList.toggle("maximized");
+    tb.querySelector(".close").onclick = () => { win.remove(); openWindows.delete(id); updateTaskbarIndicators(); };
+    tb.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) win.classList.toggle("maximized"); });
 
-  // Open a welcoming Notepad window on first load
-  openApp("notepad", {
-    fileName: "ようこそ.txt",
-    folder: "デスクトップ",
-    content: vfs["デスクトップ"][0].content
+    win.appendChild(tb);
+    win.appendChild(buildAppContent(id, opts));
+    win.addEventListener("mousedown", () => focusWindow(id));
+    makeDraggable(win, tb);
+    desktop.appendChild(win);
+    openWindows.set(id, win);
+    updateTaskbarIndicators();
+  }
+
+  function closeOverlays() {
+    document.getElementById("start-menu").classList.remove("open");
+    document.getElementById("qs-flyout").classList.remove("open");
+    document.getElementById("cal-flyout").classList.remove("open");
+    document.getElementById("ctx-menu").style.display = "none";
+  }
+
+  function toggleTheme() {
+    document.body.classList.toggle("dark");
+    document.getElementById("qs-theme").classList.toggle("on", document.body.classList.contains("dark"));
+  }
+
+  // Controls
+  document.getElementById("start-btn").onclick = (e) => {
+    e.stopPropagation();
+    const sm = document.getElementById("start-menu");
+    const wasOpen = sm.classList.contains("open");
+    closeOverlays();
+    if (!wasOpen) { sm.classList.add("open"); document.getElementById("start-search-input").focus(); }
+  };
+  document.getElementById("tb-search-btn").onclick = (e) => {
+    e.stopPropagation();
+    closeOverlays();
+    document.getElementById("start-menu").classList.add("open");
+    document.getElementById("start-search-input").focus();
+  };
+  document.getElementById("start-search-input").addEventListener("input", (e) => renderStartPinned(e.target.value));
+  document.getElementById("ime-btn").onclick = (e) => {
+    e.stopPropagation();
+    e.currentTarget.textContent = e.currentTarget.textContent === "あ" ? "A" : "あ";
+  };
+  document.getElementById("qs-btn").onclick = (e) => {
+    e.stopPropagation();
+    const el = document.getElementById("qs-flyout");
+    const wasOpen = el.classList.contains("open");
+    closeOverlays();
+    if (!wasOpen) el.classList.add("open");
+  };
+  document.getElementById("clock-btn").onclick = (e) => {
+    e.stopPropagation();
+    const el = document.getElementById("cal-flyout");
+    const wasOpen = el.classList.contains("open");
+    closeOverlays();
+    if (!wasOpen) el.classList.add("open");
+  };
+  document.getElementById("qs-theme").onclick = toggleTheme;
+  document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => b.classList.toggle("on"));
+  document.getElementById("brightness-range").oninput = (e) => {
+    document.getElementById("brightness-overlay").style.opacity = ((100 - e.target.value) / 130).toFixed(2);
+  };
+  document.querySelectorAll(".rec-item").forEach(el => {
+    el.onclick = () => {
+      closeOverlays();
+      launchApp(el.dataset.open, el.dataset.file ? { file: el.dataset.file } : { folder: el.dataset.folder });
+    };
   });
+
+  // Lock screen
+  const lockScreen = document.getElementById("lock-screen");
+  document.getElementById("lock-btn").onclick = () => { closeOverlays(); lockScreen.classList.add("open"); };
+  lockScreen.onclick = () => lockScreen.classList.remove("open");
+  window.addEventListener("keydown", (e) => { if (e.key === "Enter" && lockScreen.classList.contains("open")) lockScreen.classList.remove("open"); });
+
+  // Desktop click & context menu
+  desktop.addEventListener("click", () => {
+    closeOverlays();
+    document.querySelectorAll(".desktop-icon").forEach(i => i.classList.remove("selected"));
+  });
+  desktop.addEventListener("contextmenu", (e) => {
+    if (e.target.closest(".window")) return;
+    e.preventDefault();
+    closeOverlays();
+    const menu = document.getElementById("ctx-menu");
+    menu.style.display = "block";
+    menu.style.left = Math.min(e.clientX, window.innerWidth - 220) + "px";
+    menu.style.top = Math.min(e.clientY, window.innerHeight - 160) + "px";
+  });
+  document.getElementById("ctx-refresh").onclick = closeOverlays;
+  document.getElementById("ctx-new-note").onclick = () => { closeOverlays(); launchApp("notepad"); };
+  document.getElementById("ctx-terminal").onclick = () => { closeOverlays(); launchApp("terminal"); };
+  document.getElementById("ctx-personalize").onclick = () => { closeOverlays(); launchApp("settings"); };
+
+  // Clock & Calendar (ja-JP)
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("tb-time").textContent = now.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", hour12: false });
+    document.getElementById("tb-date").textContent = now.toLocaleDateString("ja-JP");
+    document.getElementById("lock-time").textContent = now.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", hour12: false });
+    document.getElementById("lock-date").textContent = now.toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "long" });
+  }
+  function renderCalendar() {
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth(), today = now.getDate();
+    document.getElementById("cal-month-label").textContent = `${y}年${m + 1}月`;
+    const first = new Date(y, m, 1).getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    const grid = document.getElementById("cal-grid");
+    grid.innerHTML = ["日","月","火","水","木","金","土"].map(d => `<div style="color:var(--muted);font-weight:600">${d}</div>`).join("");
+    for (let i = 0; i < first; i++) grid.innerHTML += `<div class="cal-day muted"></div>`;
+    for (let d = 1; d <= days; d++) {
+      grid.innerHTML += `<div class="cal-day ${d === today ? "today" : ""}">${d}</div>`;
+    }
+  }
+
+  renderDesktopIcons();
+  renderTaskbarApps();
+  renderStartPinned();
+  updateClock();
+  renderCalendar();
+  setInterval(updateClock, 15000);
 })();
 </script>
 </body>
